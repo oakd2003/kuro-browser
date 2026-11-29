@@ -43,6 +43,7 @@ class BrowserActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityBrowserBinding
     private var downloadWatch: Job? = null
+    private val stalledSince = HashMap<Long, Long>()
     private lateinit var history: HistoryRepository
     private var currentUrl: String = ""
     private var editing = false
@@ -318,8 +319,10 @@ class BrowserActivity : AppCompatActivity() {
                 }
                 if (active.isEmpty()) {
                     binding.downloadChip.visibility = View.GONE
+                    stalledSince.clear()
                     return@launch
                 }
+                active.forEach { stalledSince.putIfAbsent(it.id, System.currentTimeMillis()) }
                 val newest = active.maxByOrNull { it.id }!!
                 val name = newest.title ?: "download"
                 val extra = if (active.size > 1) "　他${active.size - 1}件" else ""
@@ -328,8 +331,11 @@ class BrowserActivity : AppCompatActivity() {
                 val total = if (newest.total > 0)
                     Formatter.formatShortFileSize(this@BrowserActivity, newest.total)
                 else getString(R.string.dl_size_unknown)
+                val waited = System.currentTimeMillis() - (stalledSince[newest.id] ?: System.currentTimeMillis())
+                val stuck = newest.soFar == 0L && waited > 20_000L
                 binding.downloadChip.visibility = View.VISIBLE
                 binding.downloadChipText.text = when {
+                    stuck -> getString(R.string.dl_chip_stuck, "$name$extra", (waited / 1000).toInt())
                     newest.status == DownloadManager.STATUS_PAUSED ->
                         getString(R.string.dl_chip_wait, "$name$extra") + "（一時停止）"
                     pct >= 0 -> getString(R.string.dl_chip_fmt, "$name$extra", pct, soFar, total)
