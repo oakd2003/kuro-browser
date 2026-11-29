@@ -256,22 +256,21 @@ class BrowserActivity : AppCompatActivity() {
                 lifecycleScope.launch {
                     Settings.get(this@BrowserActivity).setSubdir(dir)
                     val saved = try {
-                        Downloader.enqueue(
+                        DirectDownloader.start(
                             this@BrowserActivity,
                             url,
                             userAgent ?: binding.webView.settings.userAgentString,
-                            contentDisposition,
+                            name,
+                            dir,
                             mimeType,
-                            referer = currentUrl,
-                            fileNameOverride = name,
-                            subdirOverride = dir
+                            currentUrl
                         )
                     } catch (e: Exception) {
-                        android.util.Log.w("KuroDownload", "enqueue failed: $url", e)
+                        android.util.Log.w("KuroDownload", "start failed: $url", e)
                         null
                     }
                     if (saved != null) {
-                        toast(getString(R.string.download_started_fmt, saved))
+                        toast(getString(R.string.download_started_fmt, name))
                         watchDownloads()
                     } else {
                         toast(getString(R.string.download_failed))
@@ -315,9 +314,23 @@ class BrowserActivity : AppCompatActivity() {
         downloadWatch = lifecycleScope.launch {
             while (isActive) {
                 val active = withContext(Dispatchers.IO) {
-                    val mine = com.ryoma.kurobrowser.data.AppDatabase.get(this@BrowserActivity)
-                        .downloadDao().allIds()
-                    Downloader.statuses(this@BrowserActivity, mine).filter { Downloader.isActive(it) }
+                    val dao = com.ryoma.kurobrowser.data.AppDatabase.get(this@BrowserActivity)
+                        .downloadDao()
+                    val entities = dao.all()
+                    val dmIds = entities.map { it.id }.filter { it > 0 }
+                    val dmById = if (dmIds.isEmpty()) emptyMap()
+                    else Downloader.statuses(this@BrowserActivity, dmIds).associateBy { it.id }
+                    entities.mapNotNull { e ->
+                        dmById[e.id] ?: when (e.state) {
+                            1 -> Downloader.DlStatus(
+                                e.id, e.title, Downloader.SUCCESSFUL, e.total, e.total, 0
+                            )
+                            2 -> Downloader.DlStatus(
+                                e.id, e.title, Downloader.FAILED, e.soFar, e.total, 0, e.error
+                            )
+                            else -> DirectDownloader.statusOf(e.id)
+                        }
+                    }.filter { Downloader.isActive(it) }
                 }
                 if (active.isEmpty()) {
                     binding.downloadChip.visibility = View.GONE
@@ -325,7 +338,7 @@ class BrowserActivity : AppCompatActivity() {
                     return@launch
                 }
                 active.forEach { stalledSince.putIfAbsent(it.id, System.currentTimeMillis()) }
-                val newest = active.maxByOrNull { it.id }!!
+                val newest = active.first()
                 val name = newest.title ?: "download"
                 val extra = if (active.size > 1) "　他${active.size - 1}件" else ""
                 val pct = Downloader.percent(newest)
@@ -337,6 +350,8 @@ class BrowserActivity : AppCompatActivity() {
                 val stuck = newest.soFar == 0L && waited > 20_000L
                 binding.downloadChip.visibility = View.VISIBLE
                 binding.downloadChipText.text = when {
+                    newest.message != null ->
+                        getString(R.string.dl_chip_msg, "$name$extra", newest.message)
                     stuck -> getString(R.string.dl_chip_stuck, "$name$extra", (waited / 1000).toInt())
                     newest.status == DownloadManager.STATUS_PAUSED ->
                         getString(R.string.dl_chip_wait, "$name$extra") + "（" + pauseWord(newest.reason) + "）"

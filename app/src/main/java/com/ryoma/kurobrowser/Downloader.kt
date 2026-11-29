@@ -59,13 +59,18 @@ object Downloader {
     }
 
     /** 進行の様子。DownloadManager が持つ、このアプリの落とし物を全部引く。 */
+    const val RUNNING = DownloadManager.STATUS_RUNNING
+    const val SUCCESSFUL = DownloadManager.STATUS_SUCCESSFUL
+    const val FAILED = DownloadManager.STATUS_FAILED
+
     data class DlStatus(
         val id: Long,
         val title: String?,
         val status: Int,
         val soFar: Long,
         val total: Long,
-        val reason: Int
+        val reason: Int,
+        val message: String? = null
     )
 
     fun statuses(context: Context, onlyIds: List<Long>? = null): List<DlStatus> {

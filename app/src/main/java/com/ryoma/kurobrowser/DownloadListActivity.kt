@@ -92,6 +92,31 @@ class DownloadListActivity : AppCompatActivity() {
     }
 
     private fun toItem(entity: DownloadEntity, s: Downloader.DlStatus?): DownloadItem {
+        if (entity.id < 0) {
+            val st = DirectDownloader.statusOf(entity.id) ?: when (entity.state) {
+                1 -> Downloader.DlStatus(
+                    entity.id, entity.title, Downloader.SUCCESSFUL, entity.total, entity.total, 0
+                )
+                2 -> Downloader.DlStatus(
+                    entity.id, entity.title, Downloader.FAILED, entity.soFar, entity.total, 0, entity.error
+                )
+                else -> Downloader.DlStatus(
+                    entity.id, entity.title, Downloader.FAILED, entity.soFar, entity.total, 0, "中断された"
+                )
+            }
+            return DownloadItem(
+                id = entity.id,
+                title = st.title ?: entity.title ?: "download",
+                status = st.status,
+                soFar = st.soFar,
+                total = st.total,
+                reason = st.reason,
+                localUri = entity.localUri,
+                mediaType = DirectDownloader.guessMime(st.title ?: entity.title ?: ""),
+                url = entity.url,
+                message = st.message
+            )
+        }
         if (s == null) {
             return DownloadItem(entity.id, entity.title ?: "download", DownloadManager.STATUS_FAILED,
                 0, 0, DownloadManager.ERROR_UNKNOWN, null, null, entity.url)
@@ -105,7 +130,8 @@ class DownloadListActivity : AppCompatActivity() {
             reason = s.reason,
             localUri = localUriOf(s.id),
             mediaType = mediaTypeOf(s.id),
-            url = entity.url
+            url = entity.url,
+            message = s.message
         )
     }
 
@@ -157,14 +183,16 @@ class DownloadListActivity : AppCompatActivity() {
         val url = item.url ?: return
         lifecycleScope.launch {
             val name = withContext(Dispatchers.IO) {
-                Downloader.enqueue(
+                DirectDownloader.start(
                     this@DownloadListActivity, url,
                     android.webkit.WebSettings.getDefaultUserAgent(this@DownloadListActivity),
-                    null, null, null, item.title, Settings.get(this@DownloadListActivity).subdir()
+                    item.title,
+                    Settings.get(this@DownloadListActivity).subdir(),
+                    item.mediaType, null
                 )
             }
             if (name == null) toast(getString(R.string.download_failed))
-            else toast(getString(R.string.download_started_fmt, name))
+            else toast(getString(R.string.download_started_fmt, item.title))
             render()
         }
     }
@@ -192,7 +220,8 @@ data class DownloadItem(
     val reason: Int,
     val localUri: String?,
     val mediaType: String?,
-    val url: String? = null
+    val url: String? = null,
+    val message: String? = null
 )
 
 class DownloadAdapter(
@@ -250,6 +279,7 @@ class DownloadAdapter(
         val host = item.url?.let { runCatching { Uri.parse(it).host + ":" + Uri.parse(it).port }.getOrNull() }
             ?.takeIf { !it.startsWith("null") }
         val suffix = if (host != null) "　·　$host" else ""
+        if (item.message != null) return item.message + ("" )
         return when (item.status) {
             DownloadManager.STATUS_RUNNING ->
                 if (pct >= 0) "$pct%  ·  $soFar / $total"

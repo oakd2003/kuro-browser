@@ -24,6 +24,7 @@
     <string name="dl_pause_retry">再試行待ち</string>
     <string name="dl_pause_wifi">Wi-Fi 待ち</string>
     <string name="dl_pause_unknown">一時停止</string>
+    <string name="dl_chip_msg">↓ %1$s　%2$s</string>
     <string name="retry_download">もう一度</string>
     <string name="dl_remove">取り除く</string>
     <string name="dl_chip_stuck">↓ %1$s　接続できず（%2$d 秒・0 バイト）</string>
