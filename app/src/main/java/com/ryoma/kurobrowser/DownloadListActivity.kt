@@ -94,7 +94,7 @@ class DownloadListActivity : AppCompatActivity() {
     private fun toItem(entity: DownloadEntity, s: Downloader.DlStatus?): DownloadItem {
         if (s == null) {
             return DownloadItem(entity.id, entity.title ?: "download", DownloadManager.STATUS_FAILED,
-                0, 0, DownloadManager.ERROR_UNKNOWN, null, null)
+                0, 0, DownloadManager.ERROR_UNKNOWN, null, null, entity.url)
         }
         return DownloadItem(
             id = s.id,
@@ -104,7 +104,8 @@ class DownloadListActivity : AppCompatActivity() {
             total = s.total,
             reason = s.reason,
             localUri = localUriOf(s.id),
-            mediaType = mediaTypeOf(s.id)
+            mediaType = mediaTypeOf(s.id),
+            url = entity.url
         )
     }
 
@@ -123,7 +124,7 @@ class DownloadListActivity : AppCompatActivity() {
     private fun open(item: DownloadItem) {
         val uri = item.localUri
         if (uri == null || item.status != DownloadManager.STATUS_SUCCESSFUL) {
-            toast(getString(R.string.download_not_ready))
+            askRetry(item)
             return
         }
         try {
@@ -134,6 +135,37 @@ class DownloadListActivity : AppCompatActivity() {
             startActivity(intent)
         } catch (e: Exception) {
             toast(getString(R.string.cannot_open))
+        }
+    }
+
+    private fun askRetry(item: DownloadItem) {
+        val url = item.url
+        if (url.isNullOrBlank()) {
+            toast(getString(R.string.download_not_ready))
+            return
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(item.title)
+            .setMessage(url)
+            .setPositiveButton(R.string.retry_download) { _, _ -> retry(item) }
+            .setNeutralButton(R.string.dl_remove) { _, _ -> delete(item) }
+            .setNegativeButton(R.string.dl_cancel, null)
+            .show()
+    }
+
+    private fun retry(item: DownloadItem) {
+        val url = item.url ?: return
+        lifecycleScope.launch {
+            val name = withContext(Dispatchers.IO) {
+                Downloader.enqueue(
+                    this@DownloadListActivity, url,
+                    android.webkit.WebSettings.getDefaultUserAgent(this@DownloadListActivity),
+                    null, null, null, item.title, Settings.get(this@DownloadListActivity).subdir()
+                )
+            }
+            if (name == null) toast(getString(R.string.download_failed))
+            else toast(getString(R.string.download_started_fmt, name))
+            render()
         }
     }
 
@@ -159,7 +191,8 @@ data class DownloadItem(
     val total: Long,
     val reason: Int,
     val localUri: String?,
-    val mediaType: String?
+    val mediaType: String?,
+    val url: String? = null
 )
 
 class DownloadAdapter(
@@ -214,6 +247,9 @@ class DownloadAdapter(
         val soFar = Formatter.formatShortFileSize(ctx, item.soFar)
         val total = if (item.total > 0) Formatter.formatShortFileSize(ctx, item.total)
         else ctx.getString(R.string.dl_size_unknown)
+        val host = item.url?.let { runCatching { Uri.parse(it).host + ":" + Uri.parse(it).port }.getOrNull() }
+            ?.takeIf { !it.startsWith("null") }
+        val suffix = if (host != null) "　·　$host" else ""
         return when (item.status) {
             DownloadManager.STATUS_RUNNING ->
                 if (pct >= 0) "$pct%  ·  $soFar / $total"
@@ -223,7 +259,7 @@ class DownloadAdapter(
             DownloadManager.STATUS_FAILED -> "失敗  ·  ${reasonLabel(ctx, item.reason)}"
             DownloadManager.STATUS_SUCCESSFUL -> "完了  ·  $total"
             else -> "不明"
-        }
+        } + suffix
     }
 
     private fun pauseLabel(ctx: Context, reason: Int): String = when (reason) {

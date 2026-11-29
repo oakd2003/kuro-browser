@@ -49,7 +49,12 @@ object Downloader {
         val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val id = dm.enqueue(request)
         AppDatabase.get(context).downloadDao()
-            .insert(DownloadEntity(id = id, title = fileName, enqueuedAt = System.currentTimeMillis()))
+            .insert(
+                DownloadEntity(
+                    id = id, title = fileName,
+                    enqueuedAt = System.currentTimeMillis(), url = url
+                )
+            )
         return fileName
     }
 

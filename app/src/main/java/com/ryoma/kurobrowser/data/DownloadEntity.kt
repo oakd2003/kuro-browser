@@ -8,5 +8,6 @@ import androidx.room.PrimaryKey
 data class DownloadEntity(
     @PrimaryKey val id: Long,
     val title: String?,
-    @ColumnInfo(name = "enqueued_at") val enqueuedAt: Long
+    @ColumnInfo(name = "enqueued_at") val enqueuedAt: Long,
+    val url: String? = null
 )
