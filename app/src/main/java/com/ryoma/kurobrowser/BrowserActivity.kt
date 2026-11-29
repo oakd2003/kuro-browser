@@ -155,6 +155,10 @@ class BrowserActivity : AppCompatActivity() {
                 }
             }
 
+            override fun onReceivedTitle(view: WebView?, title: String?) {
+                updateTaskLabel(title)
+            }
+
             override fun onCreateWindow(
                 view: WebView,
                 isDialog: Boolean,
@@ -205,8 +209,34 @@ class BrowserActivity : AppCompatActivity() {
         }
 
         webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-            lifecycleScope.launch {
-                Downloader.enqueue(this@BrowserActivity, url, userAgent, contentDisposition, mimeType)
+            startDownload(url, userAgent, contentDisposition, mimeType)
+        }
+    }
+
+    private fun startDownload(
+        url: String,
+        userAgent: String?,
+        contentDisposition: String?,
+        mimeType: String?
+    ) {
+        lifecycleScope.launch {
+            val name = try {
+                Downloader.enqueue(
+                    this@BrowserActivity,
+                    url,
+                    userAgent ?: binding.webView.settings.userAgentString,
+                    contentDisposition,
+                    mimeType,
+                    referer = currentUrl
+                )
+            } catch (e: Exception) {
+                android.util.Log.w("KuroDownload", "enqueue failed: $url", e)
+                null
+            }
+            if (name != null) {
+                toast(getString(R.string.download_started_fmt, name))
+            } else {
+                toast(getString(R.string.download_failed))
             }
         }
     }
@@ -216,12 +246,9 @@ class BrowserActivity : AppCompatActivity() {
         return when (uri.scheme) {
             "http", "https" -> {
                 if (Downloader.isDownloadableUrl(url)) {
-                    lifecycleScope.launch {
-                        Downloader.enqueue(
-                            this@BrowserActivity, url,
-                            binding.webView.settings.userAgentString, null, null
-                        )
-                    }
+                    startDownload(
+                        url, binding.webView.settings.userAgentString, null, null
+                    )
                     true
                 } else {
                     false
@@ -235,6 +262,17 @@ class BrowserActivity : AppCompatActivity() {
                 }
                 true
             }
+        }
+    }
+
+    /** タスク一覧（最近使ったアプリ）の名を、頁の題にする。 */
+    private fun updateTaskLabel(title: String?) {
+        val label = (title ?: "").trim().ifBlank { getString(R.string.app_name) }
+        val short = if (label.length > 60) label.take(60) + "…" else label
+        try {
+            setTaskDescription(android.app.ActivityManager.TaskDescription(short, R.drawable.ic_launcher))
+        } catch (e: Exception) {
+            android.util.Log.w("KuroTask", "setTaskDescription failed", e)
         }
     }
 
@@ -396,8 +434,15 @@ class BrowserActivity : AppCompatActivity() {
     private fun load(url: String?) {
         if (url.isNullOrBlank()) return
         currentUrl = url
-        binding.webView.loadUrl(url)
         updateBar()
+        // 初回の読込・住所欄からの読込も、踏んだ時と同じくダウンロードの判定を通す
+        if ((url.startsWith("http://") || url.startsWith("https://")) &&
+            Downloader.isDownloadableUrl(url)
+        ) {
+            startDownload(url, binding.webView.settings.userAgentString, null, null)
+            return
+        }
+        binding.webView.loadUrl(url)
     }
 
     private fun applyInsets() {

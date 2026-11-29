@@ -12,6 +12,8 @@
     <string name="menu_downloads">ダウンロード</string>
     <string name="menu_settings">設定</string>
 
+    <string name="download_started_fmt">ダウンロード開始: %1$s</string>
+    <string name="download_failed">このリンクはダウンロードできなかった</string>
     <string name="main_browser_icon">メインブラウザ</string>
     <string name="no_main_browser">メインブラウザが未登録です</string>
     <string name="no_browsers">利用できるブラウザがありません</string>

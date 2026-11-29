@@ -21,9 +21,10 @@ object Downloader {
         url: String,
         userAgent: String,
         contentDisposition: String?,
-        mimeType: String?
-    ) {
-        if (url.startsWith("blob:") || url.startsWith("data:")) return
+        mimeType: String?,
+        referer: String? = null
+    ): String? {
+        if (url.startsWith("blob:") || url.startsWith("data:")) return null
 
         val subdir = sanitizeSubdir(Settings.get(context).subdir())
         val name = deriveFileName(url, contentDisposition)
@@ -35,6 +36,7 @@ object Downloader {
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             addRequestHeader("User-Agent", userAgent)
             CookieManager.getInstance().getCookie(url)?.let { addRequestHeader("Cookie", it) }
+            if (!referer.isNullOrBlank()) addRequestHeader("Referer", referer)
             setDestinationInExternalPublicDir(
                 Environment.DIRECTORY_DOWNLOADS,
                 if (destSubdir.isEmpty()) fileName else "$destSubdir/$fileName"
@@ -45,6 +47,7 @@ object Downloader {
         val id = dm.enqueue(request)
         AppDatabase.get(context).downloadDao()
             .insert(DownloadEntity(id = id, title = fileName, enqueuedAt = System.currentTimeMillis()))
+        return fileName
     }
 
     private fun sanitizeSubdir(raw: String): String {
