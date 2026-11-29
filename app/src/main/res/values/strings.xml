@@ -12,6 +12,13 @@
     <string name="menu_downloads">ダウンロード</string>
     <string name="menu_settings">設定</string>
 
+    <string name="dl_dialog_title">ダウンロードの確認</string>
+    <string name="dl_dir_label">保存先</string>
+    <string name="dl_dir_hint">（Download の直下）</string>
+    <string name="dl_name_label">ファイル名</string>
+    <string name="dl_hint">保存先は Download/ の下の名じゃ。空にすれば Download の直下へ落ちる。</string>
+    <string name="dl_confirm">ダウンロード</string>
+    <string name="dl_cancel">やめる</string>
     <string name="download_started_fmt">ダウンロード開始: %1$s</string>
     <string name="download_failed">このリンクはダウンロードできなかった</string>
     <string name="main_browser_icon">メインブラウザ</string>

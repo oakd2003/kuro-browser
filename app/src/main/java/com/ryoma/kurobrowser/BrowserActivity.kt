@@ -28,6 +28,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.ryoma.kurobrowser.data.HistoryRepository
 import com.ryoma.kurobrowser.databinding.ActivityBrowserBinding
+import com.ryoma.kurobrowser.databinding.DialogDownloadBinding
 import com.ryoma.kurobrowser.databinding.DialogHttpAuthBinding
 import kotlinx.coroutines.launch
 
@@ -213,32 +214,62 @@ class BrowserActivity : AppCompatActivity() {
         }
     }
 
+    /** 保存先とファイル名を確かめてから落とす。 */
     private fun startDownload(
         url: String,
         userAgent: String?,
         contentDisposition: String?,
         mimeType: String?
     ) {
-        lifecycleScope.launch {
-            val name = try {
-                Downloader.enqueue(
-                    this@BrowserActivity,
-                    url,
-                    userAgent ?: binding.webView.settings.userAgentString,
-                    contentDisposition,
-                    mimeType,
-                    referer = currentUrl
-                )
-            } catch (e: Exception) {
-                android.util.Log.w("KuroDownload", "enqueue failed: $url", e)
-                null
-            }
-            if (name != null) {
-                toast(getString(R.string.download_started_fmt, name))
-            } else {
-                toast(getString(R.string.download_failed))
-            }
+        if (url.startsWith("blob:") || url.startsWith("data:")) {
+            toast(getString(R.string.download_failed))
+            return
         }
+        val suggestedName = Downloader.suggestFileName(url, contentDisposition)
+        val dlg = DialogDownloadBinding.inflate(layoutInflater)
+        dlg.dlUrl.text = url
+        dlg.dlName.setText(suggestedName)
+        dlg.dlName.setSelection(suggestedName.length)
+
+        lifecycleScope.launch {
+            dlg.dlDir.setText(Downloader.suggestSubdir(this@BrowserActivity))
+        }
+
+        AlertDialog.Builder(this)
+            .setView(dlg.root)
+            .setPositiveButton(R.string.dl_confirm) { _, _ ->
+                val name = dlg.dlName.text.toString().trim()
+                val dir = dlg.dlDir.text.toString().trim()
+                if (name.isBlank()) {
+                    toast(getString(R.string.download_failed))
+                    return@setPositiveButton
+                }
+                lifecycleScope.launch {
+                    Settings.get(this@BrowserActivity).setSubdir(dir)
+                    val saved = try {
+                        Downloader.enqueue(
+                            this@BrowserActivity,
+                            url,
+                            userAgent ?: binding.webView.settings.userAgentString,
+                            contentDisposition,
+                            mimeType,
+                            referer = currentUrl,
+                            fileNameOverride = name,
+                            subdirOverride = dir
+                        )
+                    } catch (e: Exception) {
+                        android.util.Log.w("KuroDownload", "enqueue failed: $url", e)
+                        null
+                    }
+                    if (saved != null) {
+                        toast(getString(R.string.download_started_fmt, saved))
+                    } else {
+                        toast(getString(R.string.download_failed))
+                    }
+                }
+            }
+            .setNegativeButton(R.string.dl_cancel, null)
+            .show()
     }
 
     private fun handleUrl(url: String): Boolean {

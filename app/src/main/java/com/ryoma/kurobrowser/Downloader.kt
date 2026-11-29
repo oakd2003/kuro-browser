@@ -22,12 +22,15 @@ object Downloader {
         userAgent: String,
         contentDisposition: String?,
         mimeType: String?,
-        referer: String? = null
+        referer: String? = null,
+        fileNameOverride: String? = null,
+        subdirOverride: String? = null
     ): String? {
         if (url.startsWith("blob:") || url.startsWith("data:")) return null
 
-        val subdir = sanitizeSubdir(Settings.get(context).subdir())
-        val name = deriveFileName(url, contentDisposition)
+        val subdir = sanitizeSubdir(subdirOverride ?: Settings.get(context).subdir())
+        val name = fileNameOverride?.let { sanitizeFilename(it) }
+            ?: deriveFileName(url, contentDisposition)
         val (fileName, destSubdir) = resolveUniqueName(subdir, name)
 
         val request = DownloadManager.Request(Uri.parse(url)).apply {
@@ -49,6 +52,13 @@ object Downloader {
             .insert(DownloadEntity(id = id, title = fileName, enqueuedAt = System.currentTimeMillis()))
         return fileName
     }
+
+    /** 確認の窓に出す既定の名——Content-Disposition を優先し、無ければ URL の末尾。 */
+    fun suggestFileName(url: String, contentDisposition: String?): String =
+        deriveFileName(url, contentDisposition)
+
+    /** 確認の窓に出す既定の保存先（Download/ の下の名）。 */
+    suspend fun suggestSubdir(context: Context): String = sanitizeSubdir(Settings.get(context).subdir())
 
     private fun sanitizeSubdir(raw: String): String {
         var s = raw.trim().trimStart('/')
