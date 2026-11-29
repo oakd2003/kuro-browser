@@ -158,6 +158,14 @@ class SettingsActivity : AppCompatActivity() {
             "?"
         }
         binding.versionText.text = getString(R.string.version_fmt, version)
+        binding.versionText.setOnLongClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("ブラウザの見え方")
+                .setMessage(Browsers.diagnostics(this))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            true
+        }
     }
 
     private fun resolveLabel(pkg: String): String = try {
