@@ -193,6 +193,14 @@
                 android:focusable="true"
                 android:background="?attr/selectableItemBackground">
 
+                <ImageView
+                    android:id="@+id/mainBrowserIcon"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="12dp"
+                    android:visibility="gone"
+                    android:contentDescription="@string/main_browser_icon" />
+
                 <TextView
                     android:id="@+id/mainBrowserValue"
                     android:layout_width="0dp"

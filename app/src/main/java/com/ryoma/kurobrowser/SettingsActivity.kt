@@ -116,6 +116,16 @@ class SettingsActivity : AppCompatActivity() {
             settings.mainBrowserFlow.collect { pkg ->
                 binding.mainBrowserValue.text =
                     if (pkg == null) getString(R.string.not_set) else resolveLabel(pkg)
+                val icon = pkg?.let {
+                    try {
+                        packageManager.getApplicationIcon(it)
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+                binding.mainBrowserIcon.setImageDrawable(icon)
+                binding.mainBrowserIcon.visibility =
+                    if (icon == null) android.view.View.GONE else android.view.View.VISIBLE
                 binding.clearMainBrowser.visibility =
                     if (pkg == null) android.view.View.GONE else android.view.View.VISIBLE
             }

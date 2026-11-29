@@ -12,6 +12,7 @@
     <string name="menu_downloads">ダウンロード</string>
     <string name="menu_settings">設定</string>
 
+    <string name="main_browser_icon">メインブラウザ</string>
     <string name="no_main_browser">メインブラウザが未登録です</string>
     <string name="no_browsers">利用できるブラウザがありません</string>
     <string name="choose_browser">ブラウザを選択</string>

@@ -286,6 +286,29 @@ class BrowserActivity : AppCompatActivity() {
         }
 
         binding.btnMore.setOnClickListener { showMoreMenu() }
+        refreshMainIcon()
+    }
+
+    /** メインの口には、選んだブラウザの絵柄を出す（未登録なら「メイン」の字）。 */
+    private fun refreshMainIcon() {
+        lifecycleScope.launch {
+            val pkg = Settings.get(this@BrowserActivity).mainBrowser()
+            val drawable = pkg?.let {
+                try {
+                    packageManager.getApplicationIcon(it)
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            if (drawable == null) {
+                binding.btnMainIcon.visibility = View.GONE
+                binding.btnMainText.visibility = View.VISIBLE
+            } else {
+                binding.btnMainIcon.setImageDrawable(drawable)
+                binding.btnMainIcon.visibility = View.VISIBLE
+                binding.btnMainText.visibility = View.GONE
+            }
+        }
     }
 
     private fun showMoreMenu() {
@@ -405,6 +428,7 @@ class BrowserActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         binding.webView.onResume()
+        refreshMainIcon()
     }
 
     override fun onDestroy() {
