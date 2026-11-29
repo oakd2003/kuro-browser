@@ -28,6 +28,7 @@ class StartActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityStartBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        Insets.pad(binding.root)
 
         repo = HistoryRepository(this)
         adapter = HistoryAdapter(

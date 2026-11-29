@@ -21,6 +21,8 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        Insets.pad(binding.root)
+        binding.backButton.setOnClickListener { finish() }
 
         settings = Settings.get(this)
         history = HistoryRepository(this)

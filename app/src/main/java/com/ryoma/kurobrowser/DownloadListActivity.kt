@@ -30,6 +30,8 @@ class DownloadListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityDownloadListBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        Insets.pad(binding.root)
+        binding.backButton.setOnClickListener { finish() }
 
         adapter = DownloadAdapter(
             onOpen = { item -> open(item) },
