@@ -14,6 +14,9 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads ORDER BY enqueued_at DESC")
     fun observe(): Flow<List<DownloadEntity>>
 
+    @Query("SELECT id FROM downloads")
+    suspend fun allIds(): List<Long>
+
     @Query("DELETE FROM downloads WHERE id = :id")
     suspend fun delete(id: Long)
 }

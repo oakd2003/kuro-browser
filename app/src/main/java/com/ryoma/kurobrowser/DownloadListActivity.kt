@@ -82,7 +82,8 @@ class DownloadListActivity : AppCompatActivity() {
     private suspend fun render() {
         val list = entities
         val items = withContext(Dispatchers.IO) {
-            val byId = Downloader.statuses(this@DownloadListActivity).associateBy { it.id }
+            val byId = Downloader.statuses(this@DownloadListActivity, list.map { it.id })
+                .associateBy { it.id }
             list.map { entity -> toItem(entity, byId[entity.id]) }
         }
         binding.downloadList.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
@@ -217,12 +218,19 @@ class DownloadAdapter(
             DownloadManager.STATUS_RUNNING ->
                 if (pct >= 0) "$pct%  ·  $soFar / $total"
                 else "0%  ·  $soFar / $total（受信中）"
-            DownloadManager.STATUS_PENDING -> "接続を待っておる"
-            DownloadManager.STATUS_PAUSED -> "一時停止  ·  $soFar / $total"
+            DownloadManager.STATUS_PENDING -> "接続を待っておる（順番待ち）  ·  $soFar / $total"
+            DownloadManager.STATUS_PAUSED -> "止まっておる・${pauseLabel(ctx, item.reason)}  ·  $soFar / $total"
             DownloadManager.STATUS_FAILED -> "失敗  ·  ${reasonLabel(ctx, item.reason)}"
             DownloadManager.STATUS_SUCCESSFUL -> "完了  ·  $total"
             else -> "不明"
         }
+    }
+
+    private fun pauseLabel(ctx: Context, reason: Int): String = when (reason) {
+        DownloadManager.PAUSED_WAITING_FOR_NETWORK -> ctx.getString(R.string.dl_pause_network)
+        DownloadManager.PAUSED_WAITING_TO_RETRY -> ctx.getString(R.string.dl_pause_retry)
+        DownloadManager.PAUSED_QUEUED_FOR_WIFI -> ctx.getString(R.string.dl_pause_wifi)
+        else -> ctx.getString(R.string.dl_pause_unknown)
     }
 
     private fun reasonLabel(ctx: Context, reason: Int): String = when (reason) {

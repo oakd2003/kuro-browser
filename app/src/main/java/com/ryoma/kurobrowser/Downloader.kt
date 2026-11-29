@@ -63,11 +63,14 @@ object Downloader {
         val reason: Int
     )
 
-    fun statuses(context: Context): List<DlStatus> {
+    fun statuses(context: Context, onlyIds: List<Long>? = null): List<DlStatus> {
+        if (onlyIds != null && onlyIds.isEmpty()) return emptyList()
         val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val out = ArrayList<DlStatus>()
         try {
-            dm.query(DownloadManager.Query()).use { c ->
+            val query = DownloadManager.Query()
+            if (onlyIds != null) query.setFilterById(*onlyIds.toLongArray())
+            dm.query(query).use { c ->
                 while (c.moveToNext()) {
                     out.add(
                         DlStatus(

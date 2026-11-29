@@ -315,7 +315,9 @@ class BrowserActivity : AppCompatActivity() {
         downloadWatch = lifecycleScope.launch {
             while (isActive) {
                 val active = withContext(Dispatchers.IO) {
-                    Downloader.statuses(this@BrowserActivity).filter { Downloader.isActive(it) }
+                    val mine = com.ryoma.kurobrowser.data.AppDatabase.get(this@BrowserActivity)
+                        .downloadDao().allIds()
+                    Downloader.statuses(this@BrowserActivity, mine).filter { Downloader.isActive(it) }
                 }
                 if (active.isEmpty()) {
                     binding.downloadChip.visibility = View.GONE
@@ -337,7 +339,7 @@ class BrowserActivity : AppCompatActivity() {
                 binding.downloadChipText.text = when {
                     stuck -> getString(R.string.dl_chip_stuck, "$name$extra", (waited / 1000).toInt())
                     newest.status == DownloadManager.STATUS_PAUSED ->
-                        getString(R.string.dl_chip_wait, "$name$extra") + "（一時停止）"
+                        getString(R.string.dl_chip_wait, "$name$extra") + "（" + pauseWord(newest.reason) + "）"
                     pct >= 0 -> getString(R.string.dl_chip_fmt, "$name$extra", pct, soFar, total)
                     else -> getString(R.string.dl_chip_wait, "$name$extra")
                 }
@@ -345,6 +347,13 @@ class BrowserActivity : AppCompatActivity() {
                 delay(1000)
             }
         }
+    }
+
+    private fun pauseWord(reason: Int): String = when (reason) {
+        DownloadManager.PAUSED_WAITING_FOR_NETWORK -> getString(R.string.dl_pause_network)
+        DownloadManager.PAUSED_WAITING_TO_RETRY -> getString(R.string.dl_pause_retry)
+        DownloadManager.PAUSED_QUEUED_FOR_WIFI -> getString(R.string.dl_pause_wifi)
+        else -> getString(R.string.dl_pause_unknown)
     }
 
     /** タスク一覧（最近使ったアプリ）の名を、頁の題にする。 */
