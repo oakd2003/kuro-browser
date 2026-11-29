@@ -18,6 +18,16 @@
         android:textSize="15sp"
         android:textColor="@color/text_primary" />
 
+    <ProgressBar
+        android:id="@+id/itemBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_marginTop="4dp"
+        android:max="100"
+        android:progressTint="@color/text_primary"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/itemStatus"
         android:layout_width="match_parent"

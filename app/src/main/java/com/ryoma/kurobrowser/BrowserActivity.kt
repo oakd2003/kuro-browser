@@ -2,6 +2,8 @@ package com.ryoma.kurobrowser
 
 import android.annotation.SuppressLint
 import android.app.AlertDialog
+import android.app.DownloadManager
+import android.text.format.Formatter
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -30,11 +32,17 @@ import com.ryoma.kurobrowser.data.HistoryRepository
 import com.ryoma.kurobrowser.databinding.ActivityBrowserBinding
 import com.ryoma.kurobrowser.databinding.DialogDownloadBinding
 import com.ryoma.kurobrowser.databinding.DialogHttpAuthBinding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class BrowserActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityBrowserBinding
+    private var downloadWatch: Job? = null
     private lateinit var history: HistoryRepository
     private var currentUrl: String = ""
     private var editing = false
@@ -263,6 +271,7 @@ class BrowserActivity : AppCompatActivity() {
                     }
                     if (saved != null) {
                         toast(getString(R.string.download_started_fmt, saved))
+                        watchDownloads()
                     } else {
                         toast(getString(R.string.download_failed))
                     }
@@ -292,6 +301,42 @@ class BrowserActivity : AppCompatActivity() {
                     toast(getString(R.string.cannot_open))
                 }
                 true
+            }
+        }
+    }
+
+    /** 進行中の落とし物を帯の上に出す。無くなれば消える。 */
+    private fun watchDownloads() {
+        binding.downloadChip.setOnClickListener {
+            startActivity(Intent(this, DownloadListActivity::class.java))
+        }
+        downloadWatch?.cancel()
+        downloadWatch = lifecycleScope.launch {
+            while (isActive) {
+                val active = withContext(Dispatchers.IO) {
+                    Downloader.statuses(this@BrowserActivity).filter { Downloader.isActive(it) }
+                }
+                if (active.isEmpty()) {
+                    binding.downloadChip.visibility = View.GONE
+                    return@launch
+                }
+                val newest = active.maxByOrNull { it.id }!!
+                val name = newest.title ?: "download"
+                val extra = if (active.size > 1) "　他${active.size - 1}件" else ""
+                val pct = Downloader.percent(newest)
+                val soFar = Formatter.formatShortFileSize(this@BrowserActivity, newest.soFar)
+                val total = if (newest.total > 0)
+                    Formatter.formatShortFileSize(this@BrowserActivity, newest.total)
+                else getString(R.string.dl_size_unknown)
+                binding.downloadChip.visibility = View.VISIBLE
+                binding.downloadChipText.text = when {
+                    newest.status == DownloadManager.STATUS_PAUSED ->
+                        getString(R.string.dl_chip_wait, "$name$extra") + "（一時停止）"
+                    pct >= 0 -> getString(R.string.dl_chip_fmt, "$name$extra", pct, soFar, total)
+                    else -> getString(R.string.dl_chip_wait, "$name$extra")
+                }
+                binding.downloadChipBar.progress = if (pct >= 0) pct else 0
+                delay(1000)
             }
         }
     }
@@ -503,11 +548,13 @@ class BrowserActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        watchDownloads()
         binding.webView.onResume()
         refreshMainIcon()
     }
 
     override fun onDestroy() {
+        downloadWatch?.cancel()
         binding.webView.destroy()
         super.onDestroy()
     }

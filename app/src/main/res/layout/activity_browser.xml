@@ -9,6 +9,42 @@
         android:layout_height="match_parent" />
 
     <LinearLayout
+        android:id="@+id/barColumn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/downloadChip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:orientation="vertical"
+        android:background="@color/bar_bg"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="6dp">
+
+        <TextView
+            android:id="@+id/downloadChipText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:ellipsize="middle"
+            android:textSize="11sp"
+            android:textColor="@color/text_secondary" />
+
+        <ProgressBar
+            android:id="@+id/downloadChipBar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:max="100"
+            android:progressTint="@color/text_primary" />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/bottomBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -109,6 +145,7 @@
             android:textSize="20sp"
             android:text="⋯"
             android:textColor="@color/text_primary" />
+    </LinearLayout>
     </LinearLayout>
 
 </FrameLayout>

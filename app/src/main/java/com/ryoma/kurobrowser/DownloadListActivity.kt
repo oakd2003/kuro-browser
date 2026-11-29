@@ -5,10 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -18,6 +18,9 @@ import com.ryoma.kurobrowser.data.DownloadEntity
 import com.ryoma.kurobrowser.databinding.ActivityDownloadListBinding
 import com.ryoma.kurobrowser.databinding.ItemDownloadBinding
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -25,6 +28,8 @@ class DownloadListActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityDownloadListBinding
     private lateinit var adapter: DownloadAdapter
+    private var entities: List<DownloadEntity> = emptyList()
+    private var ticker: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,49 +49,74 @@ class DownloadListActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         load()
+        startTicker()
+    }
+
+    override fun onPause() {
+        ticker?.cancel()
+        ticker = null
+        super.onPause()
     }
 
     private fun load() {
         lifecycleScope.launch {
-            val entities = withContext(Dispatchers.IO) {
-                AppDatabase.get(this@DownloadListActivity).downloadDao().observe()
-            }
-            entities.collect { list ->
-                val items = withContext(Dispatchers.IO) {
-                    list.map { resolve(it) }
+            AppDatabase.get(this@DownloadListActivity).downloadDao().observe()
+                .collect { list ->
+                    entities = list
+                    render()
                 }
-                binding.downloadList.visibility =
-                    if (items.isEmpty()) View.GONE else View.VISIBLE
-                binding.emptyView.visibility =
-                    if (items.isEmpty()) View.VISIBLE else View.GONE
-                adapter.submit(items)
+        }
+    }
+
+    /** 進行中のものがあれば1秒ごとに描き直す。 */
+    private fun startTicker() {
+        ticker?.cancel()
+        ticker = lifecycleScope.launch {
+            while (isActive) {
+                if (entities.isNotEmpty() && adapter.hasActive()) render()
+                delay(1000)
             }
         }
     }
 
-    private fun resolve(entity: DownloadEntity): DownloadItem {
-        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        return try {
-            dm.query(DownloadManager.Query().setFilterById(entity.id)).use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                    val localUri = cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
-                    val mediaType = cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_MEDIA_TYPE))
-                    val title = cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE))
-                    DownloadItem(
-                        id = entity.id,
-                        title = title ?: entity.title ?: "download",
-                        status = status,
-                        localUri = localUri,
-                        mediaType = mediaType
-                    )
-                } else {
-                    DownloadItem(entity.id, entity.title ?: "download", DownloadManager.STATUS_FAILED, null, null)
-                }
-            }
-        } catch (e: Exception) {
-            DownloadItem(entity.id, entity.title ?: "download", DownloadManager.STATUS_FAILED, null, null)
+    private suspend fun render() {
+        val list = entities
+        val items = withContext(Dispatchers.IO) {
+            val byId = Downloader.statuses(this@DownloadListActivity).associateBy { it.id }
+            list.map { entity -> toItem(entity, byId[entity.id]) }
         }
+        binding.downloadList.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+        binding.emptyView.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        adapter.submit(items)
+    }
+
+    private fun toItem(entity: DownloadEntity, s: Downloader.DlStatus?): DownloadItem {
+        if (s == null) {
+            return DownloadItem(entity.id, entity.title ?: "download", DownloadManager.STATUS_FAILED,
+                0, 0, DownloadManager.ERROR_UNKNOWN, null, null)
+        }
+        return DownloadItem(
+            id = s.id,
+            title = s.title ?: entity.title ?: "download",
+            status = s.status,
+            soFar = s.soFar,
+            total = s.total,
+            reason = s.reason,
+            localUri = localUriOf(s.id),
+            mediaType = mediaTypeOf(s.id)
+        )
+    }
+
+    private fun localUriOf(id: Long): String? = column(id, DownloadManager.COLUMN_LOCAL_URI)
+    private fun mediaTypeOf(id: Long): String? = column(id, DownloadManager.COLUMN_MEDIA_TYPE)
+
+    private fun column(id: Long, name: String): String? = try {
+        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        dm.query(DownloadManager.Query().setFilterById(id)).use { c ->
+            if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(name)) else null
+        }
+    } catch (e: Exception) {
+        null
     }
 
     private fun open(item: DownloadItem) {
@@ -124,6 +154,9 @@ data class DownloadItem(
     val id: Long,
     val title: String,
     val status: Int,
+    val soFar: Long,
+    val total: Long,
+    val reason: Int,
     val localUri: String?,
     val mediaType: String?
 )
@@ -140,6 +173,8 @@ class DownloadAdapter(
         notifyDataSetChanged()
     }
 
+    fun hasActive(): Boolean = items.any { isActive(it.status) }
+
     class VH(val binding: ItemDownloadBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -149,8 +184,22 @@ class DownloadAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = items[position]
-        holder.binding.itemTitle.text = item.title
-        holder.binding.itemStatus.text = statusLabel(item.status)
+        val ctx = holder.itemView.context
+        val b = holder.binding
+        b.itemTitle.text = item.title
+
+        val pct = percent(item)
+        if (item.status == DownloadManager.STATUS_RUNNING || item.status == DownloadManager.STATUS_PENDING) {
+            b.itemBar.visibility = View.VISIBLE
+            b.itemBar.progress = if (pct >= 0) pct else 0
+        } else if (item.status == DownloadManager.STATUS_PAUSED) {
+            b.itemBar.visibility = View.VISIBLE
+            b.itemBar.progress = if (pct >= 0) pct else 0
+        } else {
+            b.itemBar.visibility = View.GONE
+        }
+
+        b.itemStatus.text = statusLine(ctx, item, pct)
         holder.itemView.setOnClickListener { onOpen(item) }
         holder.itemView.setOnLongClickListener {
             onDelete(item)
@@ -160,12 +209,42 @@ class DownloadAdapter(
 
     override fun getItemCount(): Int = items.size
 
-    private fun statusLabel(status: Int): String = when (status) {
-        DownloadManager.STATUS_SUCCESSFUL -> "完了"
-        DownloadManager.STATUS_FAILED -> "失敗"
-        DownloadManager.STATUS_PENDING -> "待機中"
-        DownloadManager.STATUS_RUNNING -> "進行中"
-        DownloadManager.STATUS_PAUSED -> "一時停止"
-        else -> "不明"
+    private fun statusLine(ctx: Context, item: DownloadItem, pct: Int): String {
+        val soFar = Formatter.formatShortFileSize(ctx, item.soFar)
+        val total = if (item.total > 0) Formatter.formatShortFileSize(ctx, item.total)
+        else ctx.getString(R.string.dl_size_unknown)
+        return when (item.status) {
+            DownloadManager.STATUS_RUNNING ->
+                if (pct >= 0) "$pct%  ·  $soFar / $total"
+                else "0%  ·  $soFar / $total（受信中）"
+            DownloadManager.STATUS_PENDING -> "接続を待っておる"
+            DownloadManager.STATUS_PAUSED -> "一時停止  ·  $soFar / $total"
+            DownloadManager.STATUS_FAILED -> "失敗  ·  ${reasonLabel(ctx, item.reason)}"
+            DownloadManager.STATUS_SUCCESSFUL -> "完了  ·  $total"
+            else -> "不明"
+        }
+    }
+
+    private fun reasonLabel(ctx: Context, reason: Int): String = when (reason) {
+        DownloadManager.ERROR_CANNOT_RESUME -> "続きから再開できなかった"
+        DownloadManager.ERROR_DEVICE_NOT_FOUND -> "保存先が見つからなかった"
+        DownloadManager.ERROR_FILE_ALREADY_EXISTS -> "同じ名のファイルが在る"
+        DownloadManager.ERROR_FILE_ERROR -> "書き込みに失敗した"
+        DownloadManager.ERROR_HTTP_DATA_ERROR -> "通信が途中で切れた"
+        DownloadManager.ERROR_INSUFFICIENT_SPACE -> "空きが足りぬ"
+        DownloadManager.ERROR_TOO_MANY_REDIRECTS -> "転送が繰り返された"
+        DownloadManager.ERROR_UNHANDLED_HTTP_CODE -> "サーバが想定外の応答を返した"
+        DownloadManager.ERROR_UNKNOWN -> "理由は分からなんだ"
+        else -> if (reason in 100..599) "HTTP $reason" else "番号 $reason"
+    }
+
+    private fun percent(item: DownloadItem): Int {
+        if (item.total <= 0) return if (item.status == DownloadManager.STATUS_SUCCESSFUL) 100 else -1
+        return ((item.soFar * 100) / item.total).toInt().coerceIn(0, 100)
+    }
+
+    private fun isActive(status: Int): Boolean = when (status) {
+        DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED -> true
+        else -> false
     }
 }

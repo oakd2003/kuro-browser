@@ -17,6 +17,11 @@
     <string name="dl_dir_hint">（Download の直下）</string>
     <string name="dl_name_label">ファイル名</string>
     <string name="dl_hint">保存先は Download/ の下の名じゃ。空にすれば Download の直下へ落ちる。</string>
+    <string name="dl_chip_fmt">↓ %1$s　%2$d%%　%3$s / %4$s</string>
+    <string name="dl_chip_wait">↓ %1$s　接続を待っておる</string>
+    <string name="dl_chip_paused">↓ %1$s　一時停止（%2$s）</string>
+    <string name="dl_chip_done">↓ %1$s　完了（%2$s）</string>
+    <string name="dl_size_unknown">不明</string>
     <string name="dl_confirm">ダウンロード</string>
     <string name="dl_cancel">やめる</string>
     <string name="download_started_fmt">ダウンロード開始: %1$s</string>

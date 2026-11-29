@@ -53,6 +53,51 @@ object Downloader {
         return fileName
     }
 
+    /** 進行の様子。DownloadManager が持つ、このアプリの落とし物を全部引く。 */
+    data class DlStatus(
+        val id: Long,
+        val title: String?,
+        val status: Int,
+        val soFar: Long,
+        val total: Long,
+        val reason: Int
+    )
+
+    fun statuses(context: Context): List<DlStatus> {
+        val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val out = ArrayList<DlStatus>()
+        try {
+            dm.query(DownloadManager.Query()).use { c ->
+                while (c.moveToNext()) {
+                    out.add(
+                        DlStatus(
+                            id = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_ID)),
+                            title = c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE)),
+                            status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)),
+                            soFar = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)),
+                            total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)),
+                            reason = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("KuroDownload", "query failed", e)
+        }
+        return out
+    }
+
+    fun isActive(s: DlStatus): Boolean = when (s.status) {
+        DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED -> true
+        else -> false
+    }
+
+    /** 0〜100。全量が分からぬ時は -1。 */
+    fun percent(s: DlStatus): Int {
+        if (s.total <= 0) return if (s.status == DownloadManager.STATUS_SUCCESSFUL) 100 else -1
+        return ((s.soFar * 100) / s.total).toInt().coerceIn(0, 100)
+    }
+
     /** 確認の窓に出す既定の名——Content-Disposition を優先し、無ければ URL の末尾。 */
     fun suggestFileName(url: String, contentDisposition: String?): String =
         deriveFileName(url, contentDisposition)
