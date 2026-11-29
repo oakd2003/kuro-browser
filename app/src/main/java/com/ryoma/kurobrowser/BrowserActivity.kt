@@ -1,0 +1,421 @@
+package com.ryoma.kurobrowser
+
+import android.annotation.SuppressLint
+import android.app.AlertDialog
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.webkit.CookieManager
+import android.webkit.SslErrorHandler
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.EditText
+import android.widget.PopupMenu
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.ryoma.kurobrowser.data.HistoryRepository
+import com.ryoma.kurobrowser.databinding.ActivityBrowserBinding
+import com.ryoma.kurobrowser.databinding.DialogHttpAuthBinding
+import kotlinx.coroutines.launch
+
+class BrowserActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityBrowserBinding
+    private lateinit var history: HistoryRepository
+    private var currentUrl: String = ""
+    private var editing = false
+
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            filePathCallback?.onReceiveValue(
+                WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+            )
+            filePathCallback = null
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityBrowserBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        history = HistoryRepository(this)
+        setupWebView()
+        setupBar()
+        applyInsets()
+
+        val savedUrl = savedInstanceState?.getString(KEY_URL)
+        val intentUrl = intent.data?.toString()
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (editing) {
+                    exitEdit(cancel = true)
+                } else if (binding.webView.canGoBack()) {
+                    binding.webView.goBack()
+                } else {
+                    finishAndRemoveTask()
+                }
+            }
+        })
+
+        if (savedInstanceState != null) {
+            binding.webView.restoreState(savedInstanceState)
+            currentUrl = savedUrl ?: intentUrl ?: ""
+            if (savedUrl == null) load(intentUrl)
+        } else {
+            load(intentUrl)
+        }
+    }
+
+    private fun setupWebView() {
+        val webView = binding.webView
+        val settings = webView.settings
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        settings.allowFileAccess = false
+        settings.allowContentAccess = false
+        settings.setSupportMultipleWindows(false)
+        settings.loadsImagesAutomatically = true
+        settings.useWideViewPort = true
+
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+
+        settings.userAgentString = Ua.clean(WebSettings.getDefaultUserAgent(this))
+        lifecycleScope.launch {
+            Settings.get(this@BrowserActivity).ua()?.takeIf { it.isNotBlank() }?.let {
+                settings.userAgentString = it
+            }
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onJsAlert(view: WebView, url: String, message: String, result: android.webkit.JsResult): Boolean {
+                AlertDialog.Builder(this@BrowserActivity)
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
+                    .setOnCancelListener { result.cancel() }
+                    .show()
+                return true
+            }
+
+            override fun onJsConfirm(view: WebView, url: String, message: String, result: android.webkit.JsResult): Boolean {
+                AlertDialog.Builder(this@BrowserActivity)
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
+                    .setNegativeButton(android.R.string.cancel) { _, _ -> result.cancel() }
+                    .setOnCancelListener { result.cancel() }
+                    .show()
+                return true
+            }
+
+            override fun onJsPrompt(view: WebView, url: String, message: String, defaultValue: String, result: android.webkit.JsPromptResult): Boolean {
+                val input = EditText(this@BrowserActivity).apply { setText(defaultValue) }
+                AlertDialog.Builder(this@BrowserActivity)
+                    .setMessage(message)
+                    .setView(input)
+                    .setPositiveButton(android.R.string.ok) { _, _ -> result.confirm(input.text.toString()) }
+                    .setNegativeButton(android.R.string.cancel) { _, _ -> result.cancel() }
+                    .setOnCancelListener { result.cancel() }
+                    .show()
+                return true
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                fileChooserParams: FileChooserParams
+            ): Boolean {
+                this@BrowserActivity.filePathCallback?.onReceiveValue(null)
+                this@BrowserActivity.filePathCallback = filePathCallback
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                return try {
+                    fileChooserLauncher.launch(intent)
+                    true
+                } catch (e: Exception) {
+                    this@BrowserActivity.filePathCallback = null
+                    false
+                }
+            }
+
+            override fun onCreateWindow(
+                view: WebView,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: android.os.Message
+            ): Boolean = false
+        }
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url.toString()
+                return handleUrl(url)
+            }
+
+            @SuppressLint("deprecation")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean = handleUrl(url)
+
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                currentUrl = url
+                updateBar()
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                currentUrl = url
+                updateBar()
+                if (url.startsWith("http://") || url.startsWith("https://")) {
+                    val title = view.title
+                    lifecycleScope.launch { history.record(url, title) }
+                }
+            }
+
+            override fun onReceivedHttpAuthRequest(
+                view: WebView,
+                handler: android.webkit.HttpAuthHandler,
+                host: String,
+                realm: String
+            ) {
+                showHttpAuthDialog(host, realm, handler)
+            }
+
+            override fun onReceivedSslError(
+                view: WebView,
+                handler: SslErrorHandler,
+                error: android.net.http.SslError
+            ) {
+                handler.cancel()
+            }
+        }
+
+        webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            lifecycleScope.launch {
+                Downloader.enqueue(this@BrowserActivity, url, userAgent, contentDisposition, mimeType)
+            }
+        }
+    }
+
+    private fun handleUrl(url: String): Boolean {
+        val uri = Uri.parse(url)
+        return when (uri.scheme) {
+            "http", "https" -> {
+                if (Downloader.isDownloadableUrl(url)) {
+                    lifecycleScope.launch {
+                        Downloader.enqueue(
+                            this@BrowserActivity, url,
+                            binding.webView.settings.userAgentString, null, null
+                        )
+                    }
+                    true
+                } else {
+                    false
+                }
+            }
+            else -> {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                } catch (e: Exception) {
+                    toast(getString(R.string.cannot_open))
+                }
+                true
+            }
+        }
+    }
+
+    private fun showHttpAuthDialog(host: String, realm: String, handler: android.webkit.HttpAuthHandler) {
+        val dialogBinding = DialogHttpAuthBinding.inflate(layoutInflater)
+        dialogBinding.authHost.text = "$realm\n$host"
+        AlertDialog.Builder(this)
+            .setTitle(R.string.auth_title)
+            .setView(dialogBinding.root)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                handler.proceed(
+                    dialogBinding.authUser.text.toString(),
+                    dialogBinding.authPassword.text.toString()
+                )
+            }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> handler.cancel() }
+            .setOnCancelListener { handler.cancel() }
+            .show()
+    }
+
+    private fun setupBar() {
+        binding.btnClose.setOnClickListener { finishAndRemoveTask() }
+
+        binding.urlBlock.setOnClickListener { enterEdit() }
+        binding.urlBlock.setOnLongClickListener {
+            copyUrl()
+            true
+        }
+
+        binding.urlEdit.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
+                val uri = Browsers.parseUrlInput(binding.urlEdit.text.toString())
+                if (uri == null) {
+                    toast(getString(R.string.invalid_url))
+                } else {
+                    exitEdit(cancel = false)
+                    load(uri.toString())
+                }
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.btnMain.setOnClickListener { openMainBrowser() }
+        binding.btnMain.setOnLongClickListener {
+            showBrowserChooser()
+            true
+        }
+
+        binding.btnMore.setOnClickListener { showMoreMenu() }
+    }
+
+    private fun showMoreMenu() {
+        val popup = PopupMenu(this, binding.btnMore)
+        popup.menu.add(0, MENU_HISTORY, 0, R.string.menu_history)
+        popup.menu.add(0, MENU_DOWNLOADS, 0, R.string.menu_downloads)
+        popup.menu.add(0, MENU_SETTINGS, 0, R.string.menu_settings)
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                MENU_HISTORY -> startActivity(Intent(this, StartActivity::class.java))
+                MENU_DOWNLOADS -> startActivity(Intent(this, DownloadListActivity::class.java))
+                MENU_SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java))
+            }
+            true
+        }
+        popup.show()
+    }
+
+    private fun openMainBrowser() {
+        lifecycleScope.launch {
+            val main = Settings.get(this@BrowserActivity).mainBrowser()
+            if (main == null) {
+                toast(getString(R.string.no_main_browser))
+                startActivity(Intent(this@BrowserActivity, SettingsActivity::class.java))
+            } else {
+                val ok = Browsers.openInBrowser(this@BrowserActivity, currentUrl, main)
+                if (!ok) toast(getString(R.string.cannot_open))
+            }
+        }
+    }
+
+    private fun showBrowserChooser() {
+        lifecycleScope.launch {
+            val registered = Settings.get(this@BrowserActivity).mainBrowser()
+            BrowserPicker.show(this@BrowserActivity, registered) { picked ->
+                val ok = Browsers.openInBrowser(
+                    this@BrowserActivity, currentUrl, picked.activityInfo.packageName
+                )
+                if (!ok) toast(getString(R.string.cannot_open))
+            }
+        }
+    }
+
+    private fun enterEdit() {
+        editing = true
+        binding.titleView.visibility = View.GONE
+        binding.urlView.visibility = View.GONE
+        binding.urlEdit.visibility = View.VISIBLE
+        binding.urlEdit.setText(currentUrl)
+        binding.urlEdit.selectAll()
+        binding.urlEdit.requestFocus()
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.showSoftInput(binding.urlEdit, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun exitEdit(cancel: Boolean) {
+        editing = false
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.hideSoftInputFromWindow(binding.urlEdit.windowToken, 0)
+        binding.urlEdit.visibility = View.GONE
+        updateBar()
+    }
+
+    private fun copyUrl() {
+        if (currentUrl.isBlank()) {
+            toast(getString(R.string.no_url))
+            return
+        }
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("url", currentUrl))
+        toast(getString(R.string.url_copied))
+    }
+
+    private fun updateBar() {
+        val title = binding.webView.title
+        if (title.isNullOrBlank()) {
+            binding.titleView.visibility = View.GONE
+        } else {
+            binding.titleView.visibility = View.VISIBLE
+            binding.titleView.text = title
+        }
+        binding.urlView.text = currentUrl
+    }
+
+    private fun load(url: String?) {
+        if (url.isNullOrBlank()) return
+        currentUrl = url
+        binding.webView.loadUrl(url)
+        updateBar()
+    }
+
+    private fun applyInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomBar) { v, insets ->
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val system = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bottom = maxOf(ime.bottom, system.bottom)
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bottom)
+            insets
+        }
+    }
+
+    private fun toast(msg: String) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        binding.webView.saveState(outState)
+        outState.putString(KEY_URL, currentUrl)
+    }
+
+    override fun onPause() {
+        binding.webView.onPause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        binding.webView.onResume()
+    }
+
+    override fun onDestroy() {
+        binding.webView.destroy()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val KEY_URL = "kuro_url"
+        private const val MENU_HISTORY = 1
+        private const val MENU_DOWNLOADS = 2
+        private const val MENU_SETTINGS = 3
+    }
+}

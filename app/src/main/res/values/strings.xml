@@ -1,4 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kuro Browser</string>
+
+    <string name="invalid_url">URL が無効です</string>
+    <string name="cannot_open">開けませんでした</string>
+    <string name="no_url">URL がありません</string>
+    <string name="url_copied">URLをコピーしました</string>
+    <string name="auth_title">認証が必要です</string>
+
+    <string name="menu_history">履歴</string>
+    <string name="menu_downloads">ダウンロード</string>
+    <string name="menu_settings">設定</string>
+
+    <string name="no_main_browser">メインブラウザが未登録です</string>
+    <string name="no_browsers">利用できるブラウザがありません</string>
+    <string name="choose_browser">ブラウザを選択</string>
+
+    <string name="retention_title">履歴の保存期間</string>
+    <string name="clear_history_title">履歴を全て消す</string>
+    <string name="clear_history_message">全ての履歴を削除します。よろしいですか？</string>
+    <string name="not_set">未登録</string>
+    <string name="version_fmt">バージョン %1$s</string>
+
+    <string name="download_not_ready">まだ準備できていません</string>
+    <string name="deleted">削除しました</string>
 </resources>

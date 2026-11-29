@@ -1,0 +1,113 @@
+package com.ryoma.kurobrowser
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.inputmethod.EditorInfo
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.ryoma.kurobrowser.data.HistoryRepository
+import com.ryoma.kurobrowser.databinding.ActivityStartBinding
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.launch
+
+class StartActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityStartBinding
+    private lateinit var repo: HistoryRepository
+    private lateinit var adapter: HistoryAdapter
+    private val query = MutableStateFlow("")
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityStartBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        repo = HistoryRepository(this)
+        adapter = HistoryAdapter(
+            onOpen = { visit -> openInNewTask(visit.url) },
+            onDelete = { visit ->
+                lifecycleScope.launch { repo.delete(visit.id) }
+            }
+        )
+
+        binding.historyList.layoutManager = LinearLayoutManager(this)
+        binding.historyList.adapter = adapter
+
+        binding.addressInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
+                navigate(binding.addressInput.text.toString())
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.searchInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                query.value = binding.searchInput.text.toString().trim()
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.settingsButton.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+
+        observeHistory()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeHistory() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                query
+                    .debounce(200)
+                    .distinctUntilChanged()
+                    .flatMapLatest { q ->
+                        if (q.isBlank()) repo.observe() else repo.search(q)
+                    }
+                    .collect { visits ->
+                        binding.historyList.visibility =
+                            if (visits.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+                        binding.emptyView.visibility =
+                            if (visits.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+                        adapter.submit(visits)
+                    }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch { repo.sweep() }
+    }
+
+    private fun navigate(input: String) {
+        val uri = Browsers.parseUrlInput(input)
+        if (uri == null) {
+            toast(getString(R.string.invalid_url))
+            return
+        }
+        openInNewTask(uri.toString())
+    }
+
+    private fun openInNewTask(url: String) {
+        val intent = Intent(this, BrowserActivity::class.java)
+            .setData(android.net.Uri.parse(url))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        startActivity(intent)
+    }
+
+    private fun toast(msg: String) {
+        android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
