@@ -11,6 +11,7 @@ class App : Application() {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
+        Theme.apply(Theme.mode(this))
         super.onCreate()
         appScope.launch {
             runCatching { HistoryRepository(this@App).sweep() }

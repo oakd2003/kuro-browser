@@ -27,12 +27,30 @@ class SettingsActivity : AppCompatActivity() {
         settings = Settings.get(this)
         history = HistoryRepository(this)
 
+        setupAppearance()
         setupSubdir()
         setupRetention()
         setupClearHistory()
         setupMainBrowser()
         setupDefaultBrowser()
         setupVersion()
+    }
+
+    private fun setupAppearance() {
+        val show = { binding.appearanceValue.text = Theme.label(this, Theme.mode(this)) }
+        show()
+        binding.appearanceRow.setOnClickListener {
+            val modes = intArrayOf(Theme.SYSTEM, Theme.LIGHT, Theme.DARK)
+            val labels = modes.map { Theme.label(this, it) }.toTypedArray()
+            AlertDialog.Builder(this)
+                .setTitle(R.string.appearance_title)
+                .setSingleChoiceItems(labels, modes.indexOf(Theme.mode(this))) { dialog, which ->
+                    Theme.set(this, modes[which])
+                    Theme.apply(modes[which])
+                    dialog.dismiss()
+                }
+                .show()
+        }
     }
 
     private fun setupSubdir() {

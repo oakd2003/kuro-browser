@@ -16,6 +16,11 @@
     <string name="no_browsers">利用できるブラウザがありません</string>
     <string name="choose_browser">ブラウザを選択</string>
 
+    <string name="appearance_title">外観</string>
+    <string name="appearance_system">端末に合わせる</string>
+    <string name="appearance_light">明るい</string>
+    <string name="appearance_dark">暗い</string>
+
     <string name="retention_title">履歴の保存期間</string>
     <string name="clear_history_title">履歴を全て消す</string>
     <string name="clear_history_message">全ての履歴を削除します。よろしいですか？</string>
