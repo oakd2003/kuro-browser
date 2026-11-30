@@ -20,6 +20,9 @@ interface DownloadDao {
     @Query("UPDATE downloads SET so_far=:soFar, total=:total, state=:state, error=:error, local_uri=:localUri WHERE id=:id")
     suspend fun updateState(id: Long, soFar: Long, total: Long, state: Int, error: String?, localUri: String?)
 
+    @Query("SELECT * FROM downloads WHERE state = 0 AND id < 0")
+    suspend fun pendingOwn(): List<DownloadEntity>
+
     @Query("SELECT id FROM downloads")
     suspend fun allIds(): List<Long>
 

@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 落とし物を頁の外（前面の service）で続けるため -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 端末に「ブラウザ」として登録された包を漏らさず拾うため（私用の直入れゆえ Play の縛りは無い） -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
@@ -58,6 +62,11 @@
         <activity
             android:name=".DownloadListActivity"
             android:exported="false" />
+
+        <service
+            android:name=".DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <service
             android:name=".CustomTabsService"

@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -66,6 +67,7 @@ class BrowserActivity : AppCompatActivity() {
         setupWebView()
         setupBar()
         applyInsets()
+        askNotifications()
 
         val savedUrl = savedInstanceState?.getString(KEY_URL)
         val intentUrl = intent.data?.toString()
@@ -279,6 +281,16 @@ class BrowserActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.dl_cancel, null)
             .show()
+    }
+
+    /** 進行の通知を出す許し（Android 13 以降）。 */
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7301)
+        }
     }
 
     private fun handleUrl(url: String): Boolean {

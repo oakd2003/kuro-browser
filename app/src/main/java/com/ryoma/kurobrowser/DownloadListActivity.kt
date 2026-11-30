@@ -37,6 +37,7 @@ class DownloadListActivity : AppCompatActivity() {
         setContentView(binding.root)
         Insets.pad(binding.root)
         binding.backButton.setOnClickListener { finish() }
+        lifecycleScope.launch { DirectDownloader.sweepStale(applicationContext) }
 
         adapter = DownloadAdapter(
             onOpen = { item -> open(item) },
