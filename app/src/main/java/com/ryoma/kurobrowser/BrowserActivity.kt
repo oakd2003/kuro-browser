@@ -649,6 +649,16 @@ class BrowserActivity : AppCompatActivity() {
     }
 
     private fun applyInsets() {
+        // 頁の上端がステータスバーに潜らぬよう、systemBars の分だけ根に余白を足す。
+        // 端末が端まで描く設定（Android 15 以降は targetSdk 35 で強制）の時だけ
+        // insets に値が入るゆえ、旧い端末では 0 のまま何も変わらぬ。
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            if (v.paddingTop != bars.top || v.paddingLeft != bars.left || v.paddingRight != bars.right) {
+                v.setPadding(bars.left, bars.top, bars.right, v.paddingBottom)
+            }
+            insets
+        }
         ViewCompat.setOnApplyWindowInsetsListener(binding.bar.root) { v, insets ->
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             val system = insets.getInsets(WindowInsetsCompat.Type.systemBars())
