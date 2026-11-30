@@ -5,3 +5,9 @@ local.properties
 *.iml
 .idea/
 captures/
+.kotlin/
+
+# 署名の鍵は家の外に置く（ここへは入れない）
+keystore.properties
+*.jks
+*.keystore
