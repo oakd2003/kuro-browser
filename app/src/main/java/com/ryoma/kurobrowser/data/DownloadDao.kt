@@ -26,6 +26,9 @@ interface DownloadDao {
     @Query("SELECT id FROM downloads")
     suspend fun allIds(): List<Long>
 
+    @Query("DELETE FROM downloads")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM downloads WHERE id = :id")
     suspend fun delete(id: Long)
 }

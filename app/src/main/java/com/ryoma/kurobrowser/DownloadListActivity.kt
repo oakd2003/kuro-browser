@@ -39,9 +39,12 @@ class DownloadListActivity : AppCompatActivity() {
         binding.backButton.setOnClickListener { finish() }
         lifecycleScope.launch { DirectDownloader.sweepStale(applicationContext) }
 
+        binding.clearAllButton.setOnClickListener { askClearAll() }
+
         adapter = DownloadAdapter(
             onOpen = { item -> open(item) },
-            onDelete = { item -> delete(item) }
+            onDelete = { item -> delete(item) },
+            onStop = { item -> stop(item) }
         )
         binding.downloadList.layoutManager = LinearLayoutManager(this)
         binding.downloadList.adapter = adapter
@@ -89,6 +92,7 @@ class DownloadListActivity : AppCompatActivity() {
         }
         binding.downloadList.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
         binding.emptyView.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        binding.clearAllButton.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
         adapter.submit(items)
     }
 
@@ -199,12 +203,60 @@ class DownloadListActivity : AppCompatActivity() {
     }
 
     private fun delete(item: DownloadItem) {
+        if (isActive(item.status)) stopQuietly(item)
         val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        dm.remove(item.id)
+        if (item.id > 0) dm.remove(item.id)
         lifecycleScope.launch {
             AppDatabase.get(this@DownloadListActivity).downloadDao().delete(item.id)
         }
         toast(getString(R.string.deleted))
+    }
+
+    /** 落とし途中の物を止める。 */
+    private fun stop(item: DownloadItem) {
+        stopQuietly(item)
+        lifecycleScope.launch { render() }
+    }
+
+    private fun stopQuietly(item: DownloadItem) {
+        if (!isActive(item.status)) return
+        if (item.id < 0) {
+            DirectDownloader.requestCancel(item.id)
+        } else {
+            (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(item.id)
+        }
+    }
+
+    private fun askClearAll() {
+        val count = entities.size
+        if (count == 0) return
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.dl_clear_title)
+            .setMessage(getString(R.string.dl_clear_body, count))
+            .setPositiveButton(R.string.dl_clear_confirm) { _, _ -> clearAll() }
+            .setNegativeButton(R.string.dl_cancel, null)
+            .show()
+    }
+
+    private fun clearAll() {
+        val list = entities
+        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        list.forEach { e ->
+            if (e.id < 0) {
+                DirectDownloader.requestCancel(e.id)
+            } else {
+                runCatching { dm.remove(e.id) }
+            }
+        }
+        lifecycleScope.launch {
+            AppDatabase.get(this@DownloadListActivity).downloadDao().deleteAll()
+            toast(getString(R.string.dl_clear_done))
+        }
+    }
+
+    private fun isActive(status: Int): Boolean = when (status) {
+        DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED -> true
+        else -> false
     }
 
     private fun toast(msg: String) {
@@ -227,7 +279,8 @@ data class DownloadItem(
 
 class DownloadAdapter(
     private val onOpen: (DownloadItem) -> Unit,
-    private val onDelete: (DownloadItem) -> Unit
+    private val onDelete: (DownloadItem) -> Unit,
+    private val onStop: (DownloadItem) -> Unit
 ) : RecyclerView.Adapter<DownloadAdapter.VH>() {
 
     private var items: List<DownloadItem> = emptyList()
@@ -269,6 +322,9 @@ class DownloadAdapter(
             onDelete(item)
             true
         }
+        b.itemStop.visibility = if (isActive(item.status)) View.VISIBLE else View.GONE
+        b.itemStop.setOnClickListener { onStop(item) }
+        b.itemClose.setOnClickListener { onDelete(item) }
     }
 
     override fun getItemCount(): Int = items.size

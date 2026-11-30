@@ -55,6 +55,13 @@
 
     <string name="dl_cancelled">取り消した</string>
     <string name="dl_interrupted">中断した</string>
+    <string name="dl_stop">中止</string>
+    <string name="dl_delete">✕</string>
+    <string name="dl_clear_all">一括削除</string>
+    <string name="dl_clear_title">履歴を消す</string>
+    <string name="dl_clear_body">履歴 %1$d 件を消す。落とし途中の物は止まる。落としたファイルは残る。</string>
+    <string name="dl_clear_done">履歴を消した</string>
+    <string name="dl_clear_confirm">消す</string>
     <string name="dl_notif_channel">ダウンロード</string>
     <string name="dl_notif_channel_desc">落とし物の進行をここに出す。</string>
     <string name="dl_notif_progress">%1$d%%　%2$s / %3$s</string>
