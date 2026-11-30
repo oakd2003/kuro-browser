@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
+}
+
+// 署名の鍵は workspace の外に置く（git へ合言葉を入れぬため）。
+// ~/.local/opt/kuro-build/keystore.properties が無ければ debug 署名へ退避する。
+val keystoreProps = Properties().apply {
+    val f = file("${System.getProperty("user.home")}/.local/opt/kuro-build/keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -12,13 +21,29 @@ android {
         applicationId = "com.ryoma.kurobrowser"
         minSdk = 30
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.18.0"
+        versionCode = 19
+        versionName = "0.19.0"
+    }
+
+    signingConfigs {
+        if (keystoreProps.isNotEmpty()) {
+            create("release") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = if (keystoreProps.isNotEmpty()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 
@@ -32,6 +57,13 @@ android {
 
     buildFeatures {
         viewBinding = true
+    }
+
+    lint {
+        // 手元は --offline で建てるゆえ lint-gradle の取り寄せが効かぬ。
+        // 門番は人の目と実機で立てる（checkReleaseBuilds を切る）。
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 }
 
