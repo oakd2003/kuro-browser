@@ -3,13 +3,11 @@ package com.ryoma.kurobrowser
 import android.app.Activity
 import android.view.View
 import android.widget.PopupMenu
-import androidx.lifecycle.lifecycleScope
 import com.ryoma.kurobrowser.databinding.ViewBottomBarBinding
-import kotlinx.coroutines.launch
 
 /**
- * 履歴・ダウンロードの画面でも、頁の画面と同じ下部帯を使うための小さな道具。
- * 頁を持たぬ画面ゆえ「メイン」と住所欄は灰色にして、押しても何も起きぬようにする。
+ * 頁を持たぬ画面（履歴・ダウンロード）の下部帯。
+ * 「閉じる」と「メイン」は出さず、題と「その他」だけを置く。
  */
 object BarKit {
 
@@ -20,12 +18,9 @@ object BarKit {
         moreItems: List<Pair<Int, Int>>,
         onMore: (Int) -> Unit
     ) {
-        // 頁の画面と同じく「閉じる」はアプリごと閉じる。
-        // 子の画面で finishAndRemoveTask だけを呼ぶと一つ戻るだけになるゆえ、task ごと畳む。
-        bar.btnClose.setOnClickListener {
-            activity.finishAffinity()
-            activity.finishAndRemoveTask()
-        }
+        // 履歴・ダウンロードの画面では「閉じる」と「メイン」を出さぬ（2026-11-30・Ryoma の指示）。
+        bar.btnClose.visibility = View.GONE
+        bar.btnMain.visibility = View.GONE
 
         bar.titleView.text = title
         bar.titleView.visibility = View.VISIBLE
@@ -34,11 +29,6 @@ object BarKit {
         // 頁を持たぬゆえ住所欄の書き換えは受け付けぬ
         bar.urlBlock.isClickable = false
         bar.urlBlock.isLongClickable = false
-
-        // メインは灰色（宛先の頁が無い）
-        bar.btnMain.isEnabled = false
-        bar.btnMain.alpha = 0.35f
-        bar.btnMainText.text = activity.getString(R.string.main_button)
 
         bar.btnMore.setOnClickListener {
             val popup = PopupMenu(activity, bar.btnMore)
