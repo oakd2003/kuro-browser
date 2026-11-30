@@ -30,6 +30,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.ryoma.kurobrowser.data.HistoryRepository
+import com.ryoma.kurobrowser.data.AppDatabase
 import com.ryoma.kurobrowser.databinding.ActivityBrowserBinding
 import com.ryoma.kurobrowser.databinding.DialogDownloadBinding
 import com.ryoma.kurobrowser.databinding.DialogHttpAuthBinding
@@ -44,6 +45,7 @@ class BrowserActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityBrowserBinding
     private var downloadWatch: Job? = null
+    private var chipTicker: Job? = null
     private val stalledSince = HashMap<Long, Long>()
     private lateinit var history: HistoryRepository
     private var currentUrl: String = ""
@@ -317,17 +319,29 @@ class BrowserActivity : AppCompatActivity() {
         }
     }
 
-    /** 進行中の落とし物を帯の上に出す。無くなれば消える。 */
+    /** 進行中の落とし物を帯の上に出す。落とし始めた瞬間から出すゆえ、DB の流れで見張る。 */
     private fun watchDownloads() {
         binding.downloadChip.setOnClickListener {
             startActivity(Intent(this, DownloadListActivity::class.java))
         }
-        downloadWatch?.cancel()
-        downloadWatch = lifecycleScope.launch {
+        if (downloadWatch?.isActive != true) {
+            downloadWatch = lifecycleScope.launch {
+                AppDatabase.get(this@BrowserActivity).downloadDao().observe().collect { rows ->
+                    if (rows.any { it.state == 0 }) startChipTicker() else stopChipTicker()
+                }
+            }
+        }
+        // 画面へ戻った時にも、すでに進行中の物をすぐ拾う
+        startChipTicker()
+    }
+
+    /** 1 秒ごとに進行を描き直す。生きた落とし物が無くなれば自分で止まる。 */
+    private fun startChipTicker() {
+        if (chipTicker?.isActive == true) return
+        chipTicker = lifecycleScope.launch {
             while (isActive) {
                 val active = withContext(Dispatchers.IO) {
-                    val dao = com.ryoma.kurobrowser.data.AppDatabase.get(this@BrowserActivity)
-                        .downloadDao()
+                    val dao = AppDatabase.get(this@BrowserActivity).downloadDao()
                     val entities = dao.all()
                     val dmIds = entities.map { it.id }.filter { it > 0 }
                     val dmById = if (dmIds.isEmpty()) emptyMap()
@@ -347,7 +361,7 @@ class BrowserActivity : AppCompatActivity() {
                 if (active.isEmpty()) {
                     binding.downloadChip.visibility = View.GONE
                     stalledSince.clear()
-                    return@launch
+                    break
                 }
                 active.forEach { stalledSince.putIfAbsent(it.id, System.currentTimeMillis()) }
                 val newest = active.first()
@@ -373,7 +387,15 @@ class BrowserActivity : AppCompatActivity() {
                 binding.downloadChipBar.progress = if (pct >= 0) pct else 0
                 delay(1000)
             }
+            chipTicker = null
         }
+    }
+
+    private fun stopChipTicker() {
+        chipTicker?.cancel()
+        chipTicker = null
+        binding.downloadChip.visibility = View.GONE
+        stalledSince.clear()
     }
 
     private fun pauseWord(reason: Int): String = when (reason) {
@@ -660,6 +682,7 @@ class BrowserActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         downloadWatch?.cancel()
+        chipTicker?.cancel()
         binding.webView.destroy()
         super.onDestroy()
     }
