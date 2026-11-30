@@ -68,4 +68,11 @@
             android:textColor="@color/text_secondary"
             android:visibility="gone" />
     </FrameLayout>
+
+    <include
+        android:id="@+id/bar"
+        layout="@layout/view_bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
 </LinearLayout>

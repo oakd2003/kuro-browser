@@ -43,6 +43,7 @@
     <string name="dl_cancel">キャンセル</string>
     <string name="download_started_fmt">ダウンロードを開始しました: %1$s</string>
     <string name="download_failed">このリンクはダウンロードできませんでした</string>
+    <string name="main_button">メイン</string>
     <string name="main_browser_icon">メインブラウザ</string>
     <string name="no_main_browser">メインブラウザが設定されていません</string>
     <string name="no_browsers">利用できるブラウザがありません</string>

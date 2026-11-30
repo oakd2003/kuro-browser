@@ -412,17 +412,17 @@ class BrowserActivity : AppCompatActivity() {
     }
 
     private fun setupBar() {
-        binding.btnClose.setOnClickListener { finishAndRemoveTask() }
+        binding.bar.btnClose.setOnClickListener { finishAndRemoveTask() }
 
-        binding.urlBlock.setOnClickListener { enterEdit() }
-        binding.urlBlock.setOnLongClickListener {
+        binding.bar.urlBlock.setOnClickListener { enterEdit() }
+        binding.bar.urlBlock.setOnLongClickListener {
             copyUrl()
             true
         }
 
-        binding.urlEdit.setOnEditorActionListener { _, actionId, _ ->
+        binding.bar.urlEdit.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
-                val uri = Browsers.parseUrlInput(binding.urlEdit.text.toString())
+                val uri = Browsers.parseUrlInput(binding.bar.urlEdit.text.toString())
                 if (uri == null) {
                     toast(getString(R.string.invalid_url))
                 } else {
@@ -435,13 +435,13 @@ class BrowserActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnMain.setOnClickListener { openMainBrowser() }
-        binding.btnMain.setOnLongClickListener {
+        binding.bar.btnMain.setOnClickListener { openMainBrowser() }
+        binding.bar.btnMain.setOnLongClickListener {
             showBrowserChooser()
             true
         }
 
-        binding.btnMore.setOnClickListener { showMoreMenu() }
+        binding.bar.btnMore.setOnClickListener { showMoreMenu() }
         refreshMainIcon()
     }
 
@@ -457,18 +457,18 @@ class BrowserActivity : AppCompatActivity() {
                 }
             }
             if (drawable == null) {
-                binding.btnMainIcon.visibility = View.GONE
-                binding.btnMainText.visibility = View.VISIBLE
+                binding.bar.btnMainIcon.visibility = View.GONE
+                binding.bar.btnMainText.visibility = View.VISIBLE
             } else {
-                binding.btnMainIcon.setImageDrawable(drawable)
-                binding.btnMainIcon.visibility = View.VISIBLE
-                binding.btnMainText.visibility = View.GONE
+                binding.bar.btnMainIcon.setImageDrawable(drawable)
+                binding.bar.btnMainIcon.visibility = View.VISIBLE
+                binding.bar.btnMainText.visibility = View.GONE
             }
         }
     }
 
     private fun showMoreMenu() {
-        val popup = PopupMenu(this, binding.btnMore)
+        val popup = PopupMenu(this, binding.bar.btnMore)
         popup.menu.add(0, MENU_BACK, 0, R.string.menu_back).isEnabled = binding.webView.canGoBack()
         popup.menu.add(0, MENU_FORWARD, 1, R.string.menu_forward).isEnabled = binding.webView.canGoForward()
         popup.menu.add(0, MENU_RELOAD, 2, R.string.menu_reload)
@@ -573,21 +573,21 @@ class BrowserActivity : AppCompatActivity() {
 
     private fun enterEdit() {
         editing = true
-        binding.titleView.visibility = View.GONE
-        binding.urlView.visibility = View.GONE
-        binding.urlEdit.visibility = View.VISIBLE
-        binding.urlEdit.setText(currentUrl)
-        binding.urlEdit.selectAll()
-        binding.urlEdit.requestFocus()
+        binding.bar.titleView.visibility = View.GONE
+        binding.bar.urlView.visibility = View.GONE
+        binding.bar.urlEdit.visibility = View.VISIBLE
+        binding.bar.urlEdit.setText(currentUrl)
+        binding.bar.urlEdit.selectAll()
+        binding.bar.urlEdit.requestFocus()
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-        imm.showSoftInput(binding.urlEdit, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        imm.showSoftInput(binding.bar.urlEdit, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
     }
 
     private fun exitEdit(cancel: Boolean) {
         editing = false
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-        imm.hideSoftInputFromWindow(binding.urlEdit.windowToken, 0)
-        binding.urlEdit.visibility = View.GONE
+        imm.hideSoftInputFromWindow(binding.bar.urlEdit.windowToken, 0)
+        binding.bar.urlEdit.visibility = View.GONE
         updateBar()
     }
 
@@ -604,12 +604,12 @@ class BrowserActivity : AppCompatActivity() {
     private fun updateBar() {
         val title = binding.webView.title
         if (title.isNullOrBlank()) {
-            binding.titleView.visibility = View.GONE
+            binding.bar.titleView.visibility = View.GONE
         } else {
-            binding.titleView.visibility = View.VISIBLE
-            binding.titleView.text = title
+            binding.bar.titleView.visibility = View.VISIBLE
+            binding.bar.titleView.text = title
         }
-        binding.urlView.text = currentUrl
+        binding.bar.urlView.text = currentUrl
     }
 
     private fun load(url: String?) {
@@ -627,7 +627,7 @@ class BrowserActivity : AppCompatActivity() {
     }
 
     private fun applyInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomBar) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(binding.bar.root) { v, insets ->
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             val system = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val bottom = maxOf(ime.bottom, system.bottom)

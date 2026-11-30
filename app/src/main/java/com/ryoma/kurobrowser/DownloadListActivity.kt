@@ -37,6 +37,21 @@ class DownloadListActivity : AppCompatActivity() {
         setContentView(binding.root)
         Insets.pad(binding.root)
         binding.backButton.setOnClickListener { finish() }
+
+        BarKit.setup(
+            this,
+            binding.bar,
+            getString(R.string.menu_downloads),
+            listOf(
+                BAR_HISTORY to R.string.menu_history,
+                BAR_SETTINGS to R.string.menu_settings
+            )
+        ) { id ->
+            when (id) {
+                BAR_HISTORY -> startActivity(Intent(this, StartActivity::class.java))
+                BAR_SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java))
+            }
+        }
         lifecycleScope.launch { DirectDownloader.sweepStale(applicationContext) }
 
         binding.clearAllButton.setOnClickListener { askClearAll() }
@@ -281,6 +296,9 @@ class DownloadListActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val BAR_HISTORY = 1
+        private const val BAR_SETTINGS = 2
+
         private const val APK_MIME = "application/vnd.android.package-archive"
     }
 

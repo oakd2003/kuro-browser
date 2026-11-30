@@ -63,6 +63,21 @@ class StartActivity : AppCompatActivity() {
             startActivity(Intent(this, DownloadListActivity::class.java))
         }
 
+        BarKit.setup(
+            this,
+            binding.bar,
+            getString(R.string.menu_history),
+            listOf(
+                BAR_DOWNLOADS to R.string.menu_downloads,
+                BAR_SETTINGS to R.string.menu_settings
+            )
+        ) { id ->
+            when (id) {
+                BAR_DOWNLOADS -> startActivity(Intent(this, DownloadListActivity::class.java))
+                BAR_SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java))
+            }
+        }
+
         binding.settingsButton.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -89,6 +104,11 @@ class StartActivity : AppCompatActivity() {
                     }
             }
         }
+    }
+
+    private companion object {
+        const val BAR_DOWNLOADS = 1
+        const val BAR_SETTINGS = 2
     }
 
     override fun onResume() {
