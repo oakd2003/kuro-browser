@@ -26,6 +26,17 @@
             android:importantForAutofill="no" />
 
         <TextView
+            android:id="@+id/downloadsButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="12dp"
+            android:minWidth="40dp"
+            android:minHeight="40dp"
+            android:gravity="center"
+            android:textSize="22sp"
+            android:text="⬇" />
+
+        <TextView
             android:id="@+id/settingsButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

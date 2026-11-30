@@ -14,8 +14,8 @@
     <string name="menu_forward">進む</string>
     <string name="menu_reload">再読み込み</string>
     <string name="menu_share">共有</string>
-    <string name="menu_find">頁内検索</string>
-    <string name="find_title">頁内検索</string>
+    <string name="menu_find">ページ内検索</string>
+    <string name="find_title">ページ内検索</string>
     <string name="find_hint">語を入れる</string>
     <string name="find_next">次へ</string>
     <string name="find_close">閉じる</string>

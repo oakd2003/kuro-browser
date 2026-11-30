@@ -59,6 +59,10 @@ class StartActivity : AppCompatActivity() {
             }
         }
 
+        binding.downloadsButton.setOnClickListener {
+            startActivity(Intent(this, DownloadListActivity::class.java))
+        }
+
         binding.settingsButton.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
