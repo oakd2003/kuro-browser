@@ -35,6 +35,10 @@
     <string name="dl_pause_unknown">一時停止</string>
     <string name="dl_chip_msg">↓ %1$s　%2$s</string>
     <string name="retry_download">再試行</string>
+    <string name="dl_resume_continue">続きから再開</string>
+    <string name="dl_resumed_fmt">続きから再開しました: %1$s</string>
+    <string name="dl_resume_body">ダウンロード途中で切れました。続きをダウンロードしますか？</string>
+    <string name="dl_partial_fmt">途中まで %1$s / %2$s</string>
     <string name="dl_remove">削除</string>
     <string name="dl_chip_stuck">↓ %1$s　接続できません（%2$d 秒・0 バイト）</string>
     <string name="dl_chip_done">↓ %1$s　完了（%2$s）</string>

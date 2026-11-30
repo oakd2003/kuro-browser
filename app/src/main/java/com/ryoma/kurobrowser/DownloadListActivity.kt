@@ -211,28 +211,53 @@ class DownloadListActivity : AppCompatActivity() {
             toast(getString(R.string.download_not_ready))
             return
         }
+        val resumable = resumeEntity(item) != null
+        val body = if (resumable) {
+            getString(
+                R.string.dl_resume_body,
+                Formatter.formatShortFileSize(this, item.soFar),
+                if (item.total > 0) Formatter.formatShortFileSize(this, item.total) else getString(R.string.dl_size_unknown)
+            ) + "\n" + url
+        } else url
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle(item.title)
-            .setMessage(url)
-            .setPositiveButton(R.string.retry_download) { _, _ -> retry(item) }
+            .setMessage(body)
+            .setPositiveButton(if (resumable) R.string.dl_resume_continue else R.string.retry_download) { _, _ -> retry(item) }
             .setNeutralButton(R.string.dl_remove) { _, _ -> delete(item) }
             .setNegativeButton(R.string.dl_cancel, null)
             .show()
     }
 
+    /** 続きから受けられる行（書きかけの場所と量が残っておる失敗の行）を引く。 */
+    private fun resumeEntity(item: DownloadItem): DownloadEntity? {
+        if (item.id >= 0) return null
+        val e = entities.firstOrNull { it.id == item.id } ?: return null
+        if (e.state == 1) return null
+        if (e.localUri.isNullOrBlank() || e.soFar <= 0) return null
+        return e
+    }
+
     private fun retry(item: DownloadItem) {
         val url = item.url ?: return
+        val resumable = resumeEntity(item) != null
         lifecycleScope.launch {
-            val name = withContext(Dispatchers.IO) {
-                DirectDownloader.start(
-                    this@DownloadListActivity, url,
-                    android.webkit.WebSettings.getDefaultUserAgent(this@DownloadListActivity),
-                    item.title,
-                    Settings.get(this@DownloadListActivity).subdir(),
-                    item.mediaType, null
-                )
+            val started = withContext(Dispatchers.IO) {
+                val e = resumeEntity(item)
+                if (e != null) {
+                    DirectDownloader.resume(this@DownloadListActivity, e) != null
+                } else {
+                    DirectDownloader.start(
+                        this@DownloadListActivity, url,
+                        android.webkit.WebSettings.getDefaultUserAgent(this@DownloadListActivity),
+                        item.title,
+                        Settings.get(this@DownloadListActivity).subdir(),
+                        item.mediaType, null
+                    )
+                    true
+                }
             }
-            if (name == null) toast(getString(R.string.download_failed))
+            if (!started) toast(getString(R.string.download_failed))
+            else if (resumable) toast(getString(R.string.dl_resumed_fmt, item.title))
             else toast(getString(R.string.download_started_fmt, item.title))
             render()
         }
@@ -242,8 +267,13 @@ class DownloadListActivity : AppCompatActivity() {
         if (isActive(item.status)) stopQuietly(item)
         val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         if (item.id > 0) dm.remove(item.id)
+        val e = entities.firstOrNull { it.id == item.id }
         lifecycleScope.launch {
             AppDatabase.get(this@DownloadListActivity).downloadDao().delete(item.id)
+            // 書きかけを残したままにすると、Downloads の下に伏せたファイルが居座る。
+            if (e != null && e.state != 1 && !e.localUri.isNullOrBlank()) {
+                withContext(Dispatchers.IO) { DirectDownloader.discard(applicationContext, e.localUri) }
+            }
         }
         toast(getString(R.string.deleted))
     }
@@ -286,6 +316,10 @@ class DownloadListActivity : AppCompatActivity() {
         }
         lifecycleScope.launch {
             AppDatabase.get(this@DownloadListActivity).downloadDao().deleteAll()
+            withContext(Dispatchers.IO) {
+                list.filter { it.id < 0 && it.state != 1 && !it.localUri.isNullOrBlank() }
+                    .forEach { DirectDownloader.discard(applicationContext, it.localUri) }
+            }
             toast(getString(R.string.dl_clear_done))
         }
     }
@@ -379,7 +413,10 @@ class DownloadAdapter(
         val host = item.url?.let { runCatching { Uri.parse(it).host + ":" + Uri.parse(it).port }.getOrNull() }
             ?.takeIf { !it.startsWith("null") }
         val suffix = if (host != null) "　·　$host" else ""
-        if (item.message != null) return item.message + ("" )
+        if (item.message != null) {
+            val partial = if (item.soFar > 0 && item.total > 0) "　·　${ctx.getString(R.string.dl_partial_fmt, soFar, total)}" else ""
+            return item.message + partial + suffix
+        }
         return when (item.status) {
             DownloadManager.STATUS_RUNNING ->
                 if (pct >= 0) "$pct%  ·  $soFar / $total"

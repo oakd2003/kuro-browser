@@ -34,7 +34,11 @@ class DownloadService : Service() {
         val name: String,
         val subdir: String,
         val mimeType: String?,
-        val referer: String?
+        val referer: String?,
+        /** 途中まで書いた物の続きを受ける時の、書きかけの場所と量。 */
+        val resumeUri: String? = null,
+        val resumeOffset: Long = 0L,
+        val resumeTotal: Long = -1L
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -218,7 +222,10 @@ class DownloadService : Service() {
             name = name,
             subdir = intent.getStringExtra(EXTRA_SUBDIR) ?: "",
             mimeType = intent.getStringExtra(EXTRA_MIME),
-            referer = intent.getStringExtra(EXTRA_REFERER)
+            referer = intent.getStringExtra(EXTRA_REFERER),
+            resumeUri = intent.getStringExtra(EXTRA_RESUME_URI),
+            resumeOffset = intent.getLongExtra(EXTRA_RESUME_OFFSET, 0L),
+            resumeTotal = intent.getLongExtra(EXTRA_RESUME_TOTAL, -1L)
         )
     }
 
@@ -235,6 +242,9 @@ class DownloadService : Service() {
         private const val EXTRA_SUBDIR = "subdir"
         private const val EXTRA_MIME = "mime"
         private const val EXTRA_REFERER = "referer"
+        private const val EXTRA_RESUME_URI = "resume_uri"
+        private const val EXTRA_RESUME_OFFSET = "resume_offset"
+        private const val EXTRA_RESUME_TOTAL = "resume_total"
 
         @Volatile
         private var instance: DownloadService? = null
@@ -249,6 +259,9 @@ class DownloadService : Service() {
                 putExtra(EXTRA_SUBDIR, req.subdir)
                 putExtra(EXTRA_MIME, req.mimeType)
                 putExtra(EXTRA_REFERER, req.referer)
+                putExtra(EXTRA_RESUME_URI, req.resumeUri)
+                putExtra(EXTRA_RESUME_OFFSET, req.resumeOffset)
+                putExtra(EXTRA_RESUME_TOTAL, req.resumeTotal)
             }
             ContextCompat.startForegroundService(context, i)
         }
