@@ -170,7 +170,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.versionText.text = getString(R.string.version_fmt, version)
         binding.versionText.setOnLongClickListener {
             AlertDialog.Builder(this)
-                .setTitle("ブラウザの見え方")
+                .setTitle("ブラウザの検出結果")
                 .setMessage(Browsers.diagnostics(this))
                 .setPositiveButton(android.R.string.ok, null)
                 .show()

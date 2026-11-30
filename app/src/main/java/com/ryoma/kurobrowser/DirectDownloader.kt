@@ -145,8 +145,8 @@ object DirectDownloader {
             }
             val resolver = app.contentResolver
             inserted = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IllegalStateException("保存先を作れなかった")
-            out = resolver.openOutputStream(inserted) ?: throw IllegalStateException("書けなかった")
+                ?: throw IllegalStateException("保存先を作成できませんでした")
+            out = resolver.openOutputStream(inserted) ?: throw IllegalStateException("ファイルに書き込めませんでした")
 
             val start = Downloader.DlStatus(id, fileName, Downloader.RUNNING, 0, total, 0)
             publish(id, start)
@@ -202,12 +202,12 @@ object DirectDownloader {
     private fun wordFor(e: Exception): String {
         val m = (e.message ?: "").lowercase()
         return when {
-            m.contains("http ") -> e.message ?: "サーバが応答した"
-            m.contains("timeout") || m.contains("timed out") -> "応答が返らなかった"
-            m.contains("unable to resolve") || m.contains("unknownhost") -> "宛先が見つからなかった"
-            m.contains("connection") || m.contains("reset") || m.contains("broken pipe") -> "通信が途中で切れた"
-            m.contains("space") || m.contains("no space") -> "空きが足りぬ"
-            else -> e.message ?: "落とせなかった"
+            m.contains("http ") -> e.message ?: "サーバが応答しました"
+            m.contains("timeout") || m.contains("timed out") -> "応答がありませんでした"
+            m.contains("unable to resolve") || m.contains("unknownhost") -> "宛先が見つかりません"
+            m.contains("connection") || m.contains("reset") || m.contains("broken pipe") -> "通信が途中で切断されました"
+            m.contains("space") || m.contains("no space") -> "空き容量が足りません"
+            else -> e.message ?: "ダウンロードできませんでした"
         }
     }
 

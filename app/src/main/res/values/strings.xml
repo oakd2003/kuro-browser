@@ -2,10 +2,10 @@
 <resources>
     <string name="app_name">Kuro Browser</string>
 
-    <string name="invalid_url">URL が無効です</string>
+    <string name="invalid_url">URL が正しくありません</string>
     <string name="cannot_open">開けませんでした</string>
     <string name="no_url">URL がありません</string>
-    <string name="url_copied">URLをコピーしました</string>
+    <string name="url_copied">URL をコピーしました</string>
     <string name="auth_title">認証が必要です</string>
 
     <string name="menu_history">履歴</string>
@@ -16,58 +16,58 @@
     <string name="dl_dir_label">保存先</string>
     <string name="dl_dir_hint">（Download の直下）</string>
     <string name="dl_name_label">ファイル名</string>
-    <string name="dl_hint">保存先は Download/ の下の名じゃ。空にすれば Download の直下へ落ちる。</string>
+    <string name="dl_hint">Download/ の下のフォルダを指定できます。空の場合は Download 直下に保存します。</string>
     <string name="dl_chip_fmt">↓ %1$s　%2$d%%　%3$s / %4$s</string>
-    <string name="dl_chip_wait">↓ %1$s　接続を待っておる</string>
+    <string name="dl_chip_wait">↓ %1$s　接続待ち</string>
     <string name="dl_chip_paused">↓ %1$s　一時停止（%2$s）</string>
     <string name="dl_pause_network">回線待ち</string>
     <string name="dl_pause_retry">再試行待ち</string>
     <string name="dl_pause_wifi">Wi-Fi 待ち</string>
     <string name="dl_pause_unknown">一時停止</string>
     <string name="dl_chip_msg">↓ %1$s　%2$s</string>
-    <string name="retry_download">もう一度</string>
-    <string name="dl_remove">取り除く</string>
-    <string name="dl_chip_stuck">↓ %1$s　接続できず（%2$d 秒・0 バイト）</string>
+    <string name="retry_download">再試行</string>
+    <string name="dl_remove">削除</string>
+    <string name="dl_chip_stuck">↓ %1$s　接続できません（%2$d 秒・0 バイト）</string>
     <string name="dl_chip_done">↓ %1$s　完了（%2$s）</string>
     <string name="dl_size_unknown">不明</string>
     <string name="dl_confirm">ダウンロード</string>
-    <string name="dl_cancel">やめる</string>
-    <string name="download_started_fmt">ダウンロード開始: %1$s</string>
-    <string name="download_failed">このリンクはダウンロードできなかった</string>
+    <string name="dl_cancel">キャンセル</string>
+    <string name="download_started_fmt">ダウンロードを開始しました: %1$s</string>
+    <string name="download_failed">このリンクはダウンロードできませんでした</string>
     <string name="main_browser_icon">メインブラウザ</string>
-    <string name="no_main_browser">メインブラウザが未登録です</string>
+    <string name="no_main_browser">メインブラウザが設定されていません</string>
     <string name="no_browsers">利用できるブラウザがありません</string>
     <string name="choose_browser">ブラウザを選択</string>
 
     <string name="appearance_title">外観</string>
-    <string name="appearance_system">端末に合わせる</string>
-    <string name="appearance_light">明るい</string>
-    <string name="appearance_dark">暗い</string>
+    <string name="appearance_system">端末の設定に合わせる</string>
+    <string name="appearance_light">ライト</string>
+    <string name="appearance_dark">ダーク</string>
 
     <string name="retention_title">履歴の保存期間</string>
-    <string name="clear_history_title">履歴を全て消す</string>
-    <string name="clear_history_message">全ての履歴を削除します。よろしいですか？</string>
-    <string name="not_set">未登録</string>
+    <string name="clear_history_title">履歴をすべて削除</string>
+    <string name="clear_history_message">すべての履歴を削除します。よろしいですか？</string>
+    <string name="not_set">未設定</string>
     <string name="version_fmt">バージョン %1$s</string>
 
     <string name="download_not_ready">まだ準備できていません</string>
     <string name="deleted">削除しました</string>
 
-    <string name="dl_cancelled">取り消した</string>
-    <string name="dl_interrupted">中断した</string>
+    <string name="dl_cancelled">キャンセルしました</string>
+    <string name="dl_interrupted">中断しました</string>
     <string name="dl_stop">中止</string>
     <string name="dl_delete">✕</string>
     <string name="dl_clear_all">一括削除</string>
-    <string name="dl_clear_title">履歴を消す</string>
-    <string name="dl_clear_body">履歴 %1$d 件を消す。落とし途中の物は止まる。落としたファイルは残る。</string>
-    <string name="dl_clear_done">履歴を消した</string>
-    <string name="dl_clear_confirm">消す</string>
+    <string name="dl_clear_title">履歴を削除</string>
+    <string name="dl_clear_body">履歴 %1$d 件を削除します。ダウンロード中の項目は停止します。保存済みのファイルは削除されません。</string>
+    <string name="dl_clear_done">履歴を削除しました</string>
+    <string name="dl_clear_confirm">削除</string>
     <string name="dl_notif_channel">ダウンロード</string>
-    <string name="dl_notif_channel_desc">落とし物の進行をここに出す。</string>
+    <string name="dl_notif_channel_desc">ダウンロードの進捗を表示します</string>
     <string name="dl_notif_progress">%1$d%%　%2$s / %3$s</string>
     <string name="dl_notif_wait">準備中</string>
-    <string name="dl_notif_done_body">落とし終えた。叩けば一覧が開く。</string>
-    <string name="dl_notif_fail_body">落とせなかった（%1$s）</string>
-    <string name="dl_notif_cancel">取り消す</string>
+    <string name="dl_notif_done_body">ダウンロードが完了しました。タップすると一覧が開きます。</string>
+    <string name="dl_notif_fail_body">ダウンロードできませんでした（%1$s）</string>
+    <string name="dl_notif_cancel">キャンセル</string>
     <string name="dl_notif_multi">ほか %1$d 件</string>
 </resources>

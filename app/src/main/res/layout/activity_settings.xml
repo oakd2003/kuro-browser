@@ -103,7 +103,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="（空なら Download 直下）"
+                    android:hint="（空の場合は Download 直下）"
                     android:inputType="text"
                     android:imeOptions="actionDone"
                     android:singleLine="true"
@@ -166,7 +166,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="履歴を全て消す" />
+                android:text="履歴をすべて削除" />
 
             <View
                 android:layout_width="match_parent"

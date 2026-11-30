@@ -106,7 +106,7 @@ class DownloadListActivity : AppCompatActivity() {
                     entity.id, entity.title, Downloader.FAILED, entity.soFar, entity.total, 0, entity.error
                 )
                 else -> Downloader.DlStatus(
-                    entity.id, entity.title, Downloader.FAILED, entity.soFar, entity.total, 0, "中断された"
+                    entity.id, entity.title, Downloader.FAILED, entity.soFar, entity.total, 0, "中断しました"
                 )
             }
             return DownloadItem(
@@ -341,8 +341,8 @@ class DownloadAdapter(
             DownloadManager.STATUS_RUNNING ->
                 if (pct >= 0) "$pct%  ·  $soFar / $total"
                 else "0%  ·  $soFar / $total（受信中）"
-            DownloadManager.STATUS_PENDING -> "接続を待っておる（順番待ち）  ·  $soFar / $total"
-            DownloadManager.STATUS_PAUSED -> "止まっておる・${pauseLabel(ctx, item.reason)}  ·  $soFar / $total"
+            DownloadManager.STATUS_PENDING -> "接続待ち（順番待ち）  ·  $soFar / $total"
+            DownloadManager.STATUS_PAUSED -> "停止中・${pauseLabel(ctx, item.reason)}  ·  $soFar / $total"
             DownloadManager.STATUS_FAILED -> "失敗  ·  ${reasonLabel(ctx, item.reason)}"
             DownloadManager.STATUS_SUCCESSFUL -> "完了  ·  $total"
             else -> "不明"
@@ -357,15 +357,15 @@ class DownloadAdapter(
     }
 
     private fun reasonLabel(ctx: Context, reason: Int): String = when (reason) {
-        DownloadManager.ERROR_CANNOT_RESUME -> "続きから再開できなかった"
-        DownloadManager.ERROR_DEVICE_NOT_FOUND -> "保存先が見つからなかった"
-        DownloadManager.ERROR_FILE_ALREADY_EXISTS -> "同じ名のファイルが在る"
-        DownloadManager.ERROR_FILE_ERROR -> "書き込みに失敗した"
-        DownloadManager.ERROR_HTTP_DATA_ERROR -> "通信が途中で切れた"
-        DownloadManager.ERROR_INSUFFICIENT_SPACE -> "空きが足りぬ"
-        DownloadManager.ERROR_TOO_MANY_REDIRECTS -> "転送が繰り返された"
-        DownloadManager.ERROR_UNHANDLED_HTTP_CODE -> "サーバが想定外の応答を返した"
-        DownloadManager.ERROR_UNKNOWN -> "理由は分からなんだ"
+        DownloadManager.ERROR_CANNOT_RESUME -> "続きから再開できませんでした"
+        DownloadManager.ERROR_DEVICE_NOT_FOUND -> "保存先が見つかりません"
+        DownloadManager.ERROR_FILE_ALREADY_EXISTS -> "同じ名前のファイルが存在します"
+        DownloadManager.ERROR_FILE_ERROR -> "書き込みに失敗しました"
+        DownloadManager.ERROR_HTTP_DATA_ERROR -> "通信が途中で切断されました"
+        DownloadManager.ERROR_INSUFFICIENT_SPACE -> "空き容量が足りません"
+        DownloadManager.ERROR_TOO_MANY_REDIRECTS -> "リダイレクトが繰り返されました"
+        DownloadManager.ERROR_UNHANDLED_HTTP_CODE -> "サーバが想定外の応答を返しました"
+        DownloadManager.ERROR_UNKNOWN -> "原因不明"
         else -> if (reason in 100..599) "HTTP $reason" else "番号 $reason"
     }
 

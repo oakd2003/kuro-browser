@@ -91,7 +91,7 @@ object Browsers {
         val browsers = queryBrowsers(context).map {
             it.activityInfo.packageName + " (" + it.loadLabel(pm) + ")"
         }
-        return "見える包: " + visible + "\nブラウザとして拾えた数: " + browsers.size +
+        return "パッケージ取得数: " + visible + "\nブラウザ検出数: " + browsers.size +
             "\n\n" + browsers.joinToString("\n")
     }
 
