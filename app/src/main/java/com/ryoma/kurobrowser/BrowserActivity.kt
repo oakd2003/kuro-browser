@@ -469,11 +469,21 @@ class BrowserActivity : AppCompatActivity() {
 
     private fun showMoreMenu() {
         val popup = PopupMenu(this, binding.btnMore)
-        popup.menu.add(0, MENU_HISTORY, 0, R.string.menu_history)
-        popup.menu.add(0, MENU_DOWNLOADS, 0, R.string.menu_downloads)
-        popup.menu.add(0, MENU_SETTINGS, 0, R.string.menu_settings)
+        popup.menu.add(0, MENU_BACK, 0, R.string.menu_back).isEnabled = binding.webView.canGoBack()
+        popup.menu.add(0, MENU_FORWARD, 1, R.string.menu_forward).isEnabled = binding.webView.canGoForward()
+        popup.menu.add(0, MENU_RELOAD, 2, R.string.menu_reload)
+        popup.menu.add(0, MENU_FIND, 3, R.string.menu_find)
+        popup.menu.add(0, MENU_SHARE, 4, R.string.menu_share)
+        popup.menu.add(0, MENU_HISTORY, 5, R.string.menu_history)
+        popup.menu.add(0, MENU_DOWNLOADS, 6, R.string.menu_downloads)
+        popup.menu.add(0, MENU_SETTINGS, 7, R.string.menu_settings)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                MENU_BACK -> if (binding.webView.canGoBack()) binding.webView.goBack()
+                MENU_FORWARD -> if (binding.webView.canGoForward()) binding.webView.goForward()
+                MENU_RELOAD -> binding.webView.reload()
+                MENU_FIND -> showFindBar()
+                MENU_SHARE -> sharePage()
                 MENU_HISTORY -> startActivity(Intent(this, StartActivity::class.java))
                 MENU_DOWNLOADS -> startActivity(Intent(this, DownloadListActivity::class.java))
                 MENU_SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java))
@@ -481,6 +491,59 @@ class BrowserActivity : AppCompatActivity() {
             true
         }
         popup.show()
+    }
+
+    /** 今の頁の URL と題を、他のアプリへ渡す。 */
+    private fun sharePage() {
+        val url = binding.webView.url
+        if (url.isNullOrBlank()) {
+            toast(getString(R.string.no_url))
+            return
+        }
+        val title = binding.webView.title
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, url)
+            if (!title.isNullOrBlank()) putExtra(Intent.EXTRA_SUBJECT, title)
+        }
+        startActivity(Intent.createChooser(send, getString(R.string.menu_share)))
+    }
+
+    /** 頁の中の語を探す。入れるほどに当たりを塗り、次へで送る。 */
+    private fun showFindBar() {
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val input = android.widget.EditText(this).apply {
+            hint = getString(R.string.find_hint)
+            setSingleLine()
+        }
+        val wrap = android.widget.FrameLayout(this).apply {
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input, android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.find_title)
+            .setView(wrap)
+            .setPositiveButton(R.string.find_next, null)
+            .setNegativeButton(R.string.find_close) { _, _ -> binding.webView.clearMatches() }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (input.text.isNullOrEmpty()) return@setOnClickListener
+                binding.webView.findNext(true)
+            }
+            input.addTextChangedListener(object : android.text.TextWatcher {
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    val q = s?.toString().orEmpty()
+                    if (q.isEmpty()) binding.webView.clearMatches() else binding.webView.findAllAsync(q)
+                }
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            })
+        }
+        dialog.show()
     }
 
     private fun openMainBrowser() {
@@ -603,8 +666,13 @@ class BrowserActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_URL = "kuro_url"
-        private const val MENU_HISTORY = 1
-        private const val MENU_DOWNLOADS = 2
-        private const val MENU_SETTINGS = 3
+        private const val MENU_BACK = 1
+        private const val MENU_FORWARD = 2
+        private const val MENU_RELOAD = 3
+        private const val MENU_FIND = 4
+        private const val MENU_SHARE = 5
+        private const val MENU_HISTORY = 6
+        private const val MENU_DOWNLOADS = 7
+        private const val MENU_SETTINGS = 8
     }
 }

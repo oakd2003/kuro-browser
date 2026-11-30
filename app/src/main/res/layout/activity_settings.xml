@@ -226,7 +226,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="既定ブラウザに設定" />
+                android:text="@string/default_browser_set" />
 
             <TextView
                 android:id="@+id/versionText"

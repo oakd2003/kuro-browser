@@ -146,11 +146,16 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun setupDefaultBrowser() {
+        refreshDefaultBrowserLabel()
         binding.defaultBrowser.setOnClickListener {
             val roleManager = getSystemService(RoleManager::class.java)
             val intent = roleManager.createRequestRoleIntent(RoleManager.ROLE_BROWSER)
+            intent.putExtra(Intent.EXTRA_PACKAGE_NAME, packageName)
             try {
-                startActivity(intent)
+                // 呼び元の名は startActivityForResult でしか伝わらぬ機種がある
+                // （API 30 の一加で実測：plain の startActivity では package=null で即断られた）。
+                @Suppress("DEPRECATION")
+                startActivityForResult(intent, REQ_ROLE)
             } catch (e: Exception) {
                 try {
                     startActivity(Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
@@ -188,7 +193,22 @@ class SettingsActivity : AppCompatActivity() {
     private fun retentionLabel(days: Int): String =
         RETENTION_OPTIONS.firstOrNull { it.second == days }?.first ?: "$days"
 
+    @Deprecated("呼び元の名を伝えるためだけに使う（API 30 の一加対策）")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_ROLE) refreshDefaultBrowserLabel()
+    }
+
+    private fun refreshDefaultBrowserLabel() {
+        val roleManager = getSystemService(RoleManager::class.java)
+        val held = roleManager.isRoleAvailable(RoleManager.ROLE_BROWSER) &&
+            roleManager.isRoleHeld(RoleManager.ROLE_BROWSER)
+        binding.defaultBrowser.text = if (held) getString(R.string.default_browser_held)
+            else getString(R.string.default_browser_set)
+    }
+
     companion object {
+        private const val REQ_ROLE = 7302
         private val RETENTION_OPTIONS = listOf(
             "残さない" to 0,
             "1日" to 1,
