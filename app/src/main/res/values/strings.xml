@@ -50,6 +50,9 @@
     <string name="not_set">未設定</string>
     <string name="version_fmt">バージョン %1$s</string>
 
+    <string name="install_blocked_title">インストールが許可されていません</string>
+    <string name="install_blocked_body">このアプリからのインストールを許可すると、ダウンロードした APK を開けます。</string>
+    <string name="install_blocked_settings">設定を開く</string>
     <string name="download_not_ready">まだ準備できていません</string>
     <string name="deleted">削除しました</string>
 

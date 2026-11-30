@@ -158,10 +158,31 @@ class DownloadListActivity : AppCompatActivity() {
             askRetry(item)
             return
         }
+        val type = item.mediaType ?: "*/*"
+        if (type == APK_MIME && !packageManager.canRequestPackageInstalls()) {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.install_blocked_title)
+                .setMessage(R.string.install_blocked_body)
+                .setPositiveButton(R.string.install_blocked_settings) { _, _ ->
+                    runCatching {
+                        startActivity(
+                            Intent(
+                                android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:$packageName")
+                            )
+                        )
+                    }
+                }
+                .setNegativeButton(R.string.dl_cancel, null)
+                .show()
+            return
+        }
         try {
+            val parsed = Uri.parse(uri)
             val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(Uri.parse(uri), item.mediaType ?: "*/*")
+                setDataAndType(parsed, type)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                clipData = android.content.ClipData.newRawUri("", parsed)
             }
             startActivity(intent)
         } catch (e: Exception) {
@@ -257,6 +278,10 @@ class DownloadListActivity : AppCompatActivity() {
     private fun isActive(status: Int): Boolean = when (status) {
         DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED -> true
         else -> false
+    }
+
+    companion object {
+        private const val APK_MIME = "application/vnd.android.package-archive"
     }
 
     private fun toast(msg: String) {
