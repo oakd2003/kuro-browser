@@ -1,4 +1,3 @@
-import java.io.File
 import java.util.Properties
 
 plugins {
@@ -7,23 +6,12 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// 署名の鍵は repo の外に置く（git へ合言葉を入れぬため）。
-// 探す順: 環境変数 KURO_KEYSTORE_PROPERTIES → local.properties の keystore.properties → ~/.local/opt/kuro-build/keystore.properties。
-// どれも無ければ debug 署名へ退避するゆえ、鍵を持たぬ者は assembleDebug で試せる。
-fun loadProps(f: File): Properties = Properties().apply { f.inputStream().use { load(it) } }
-
-val keystorePropsFile: File? = run {
-    val fromEnv = System.getenv("KURO_KEYSTORE_PROPERTIES")?.let(::File)
-    if (fromEnv != null && fromEnv.exists()) return@run fromEnv
-    val localPropsFile = file("local.properties").takeIf { it.exists() }
-    val fromLocal = localPropsFile
-        ?.let { loadProps(it).getProperty("keystore.properties") }
-        ?.let { file(it) }
-    if (fromLocal != null && fromLocal.exists()) return@run fromLocal
-    file("${System.getProperty("user.home")}/.local/opt/kuro-build/keystore.properties")
-        .takeIf { it.exists() }
+// 署名の鍵は workspace の外に置く（git へ合言葉を入れぬため）。
+// ~/.local/opt/kuro-build/keystore.properties が無ければ debug 署名へ退避する。
+val keystoreProps = Properties().apply {
+    val f = file("${System.getProperty("user.home")}/.local/opt/kuro-build/keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
-val keystoreProps = keystorePropsFile?.let(::loadProps) ?: Properties()
 
 android {
     namespace = "com.ryoma.kurobrowser"
@@ -33,18 +21,14 @@ android {
         applicationId = "com.ryoma.kurobrowser"
         minSdk = 30
         targetSdk = 35
-        versionCode = 25
-        versionName = "0.22.0"
+        versionCode = 26
+        versionName = "0.22.1"
     }
 
     signingConfigs {
         if (keystoreProps.isNotEmpty()) {
             create("release") {
-                storeFile = run {
-                    val raw = keystoreProps.getProperty("storeFile")
-                    val direct = File(raw)
-                    if (direct.isAbsolute) direct else keystorePropsFile!!.parentFile.resolve(raw)
-                }
+                storeFile = file(keystoreProps.getProperty("storeFile"))
                 storePassword = keystoreProps.getProperty("storePassword")
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
