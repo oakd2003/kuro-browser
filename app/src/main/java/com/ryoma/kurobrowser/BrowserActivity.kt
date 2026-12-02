@@ -297,7 +297,7 @@ class BrowserActivity : AppCompatActivity() {
 
     private fun handleUrl(url: String): Boolean {
         val uri = Uri.parse(url)
-        return when (uri.scheme) {
+        return when (uri.scheme?.lowercase()) {
             "http", "https" -> {
                 if (Downloader.isDownloadableUrl(url)) {
                     startDownload(
@@ -308,6 +308,16 @@ class BrowserActivity : AppCompatActivity() {
                     false
                 }
             }
+            // `intent://…#Intent;…;end` は Intent の書式じゃ——ACTION_VIEW に丸ごと渡しても解けぬ。
+            // 解いて起動し、居なければ `browser_fallback_url`（無ければ market）へ落とす。
+            "intent" -> {
+                openIntentUrl(url)
+                true
+            }
+            "market" -> {
+                openMarket(uri)
+                true
+            }
             else -> {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, uri))
@@ -315,6 +325,60 @@ class BrowserActivity : AppCompatActivity() {
                     toast(getString(R.string.cannot_open))
                 }
                 true
+            }
+        }
+    }
+
+    /** intent:// を解いて起動する。解けぬ・居らぬ時は fallback（http なら頁の中で、market なら店へ）。 */
+    private fun openIntentUrl(raw: String) {
+        val parsed = try {
+            Intent.parseUri(raw, Intent.URI_INTENT_SCHEME)
+        } catch (e: Exception) {
+            null
+        }
+        if (parsed == null) {
+            toast(getString(R.string.cannot_open))
+            return
+        }
+        val fallback = parsed.getStringExtra("browser_fallback_url")
+        // 頁が差し込んだ component / selector は捨て、browsable の相手だけを探す
+        parsed.component = null
+        parsed.selector = null
+        parsed.addCategory(Intent.CATEGORY_BROWSABLE)
+        try {
+            startActivity(parsed)
+        } catch (e: Exception) {
+            if (!fallback.isNullOrBlank()) {
+                openFallback(fallback)
+            } else {
+                toast(getString(R.string.cannot_open))
+            }
+        }
+    }
+
+    private fun openFallback(url: String) {
+        when {
+            url.startsWith("http://", true) || url.startsWith("https://", true) ->
+                binding.webView.loadUrl(url)
+            url.startsWith("market://", true) -> openMarket(Uri.parse(url))
+            else -> try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (e: Exception) {
+                toast(getString(R.string.cannot_open))
+            }
+        }
+    }
+
+    /** 店（market://）へ。居らねば Web の店頁へ回す。 */
+    private fun openMarket(uri: Uri) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (e: Exception) {
+            val id = uri.getQueryParameter("id")
+            if (id.isNullOrBlank()) {
+                toast(getString(R.string.cannot_open))
+            } else {
+                binding.webView.loadUrl("https://play.google.com/store/apps/details?id=$id")
             }
         }
     }
