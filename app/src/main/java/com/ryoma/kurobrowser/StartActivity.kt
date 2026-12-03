@@ -128,6 +128,7 @@ class StartActivity : AppCompatActivity() {
     private fun openInNewTask(url: String) {
         val intent = Intent(this, BrowserActivity::class.java)
             .setData(android.net.Uri.parse(url))
+            .putExtra(BrowserActivity.EXTRA_LAUNCHED_INTERNALLY, true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
         startActivity(intent)
     }

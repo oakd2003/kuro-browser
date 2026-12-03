@@ -21,8 +21,8 @@ android {
         applicationId = "com.ryoma.kurobrowser"
         minSdk = 30
         targetSdk = 35
-        versionCode = 27
-        versionName = "0.23.0"
+        versionCode = 28
+        versionName = "0.24.0"
     }
 
     signingConfigs {

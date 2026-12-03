@@ -39,6 +39,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 class BrowserActivity : AppCompatActivity() {
@@ -50,6 +51,8 @@ class BrowserActivity : AppCompatActivity() {
     private lateinit var history: HistoryRepository
     private var currentUrl: String = ""
     private var editing = false
+    /** 既存タスクへ移って直に畳む道では binding を作らぬゆえ、以降の筈で見る。 */
+    private var uiReady = false
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private val fileChooserLauncher =
@@ -62,8 +65,14 @@ class BrowserActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // 外から同じリンクを踏んだ時、既にそのリンクで開いているタスクがあれば其処へ移る。
+        // 頁を読み直さぬゆえ、履歴も増えぬ。設定（既定は有効）で切れる。
+        if (savedInstanceState == null && jumpToExistingTaskForIntent()) return
+
         binding = ActivityBrowserBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        uiReady = true
 
         history = HistoryRepository(this)
         setupWebView()
@@ -712,6 +721,50 @@ class BrowserActivity : AppCompatActivity() {
         binding.webView.loadUrl(url)
     }
 
+    /**
+     * 外（別のアプリ）から VIEW で来た時、同じ URL を土台にしたタスクが既にあれば
+     * 其処を前に出し、この空のタスクは畳む。移った先が別の頁を出しておっても構わぬ。
+     */
+    private fun jumpToExistingTaskForIntent(): Boolean {
+        val incoming = intent ?: return false
+        if (incoming.action != Intent.ACTION_VIEW) return false
+        if (incoming.getBooleanExtra(EXTRA_LAUNCHED_INTERNALLY, false)) return false
+        val url = incoming.data?.toString()?.trim().orEmpty()
+        if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return false
+
+        val reuse = try {
+            runBlocking { Settings.get(this@BrowserActivity).reuseTask() }
+        } catch (e: Exception) {
+            true
+        }
+        if (!reuse) return false
+
+        val target = findTaskForUrl(url) ?: return false
+        return try {
+            target.moveToFront()
+            finishAndRemoveTask()
+            true
+        } catch (e: Exception) {
+            android.util.Log.w("KuroTask", "moveToFront failed: $url", e)
+            false
+        }
+    }
+
+    /** このアプリのタスクのうち、土台の URL が同じ物を新しい順に探す。 */
+    private fun findTaskForUrl(url: String): android.app.ActivityManager.AppTask? {
+        val manager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val mine = taskId
+        return try {
+            manager.appTasks.firstOrNull { task ->
+                val info = task.taskInfo ?: return@firstOrNull false
+                info.taskId != mine && info.baseIntent?.data?.toString()?.trim() == url
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("KuroTask", "appTasks failed", e)
+            null
+        }
+    }
+
     private fun applyInsets() {
         // 頁の上端がステータスバーに潜らぬよう、systemBars の分だけ根に余白を足す。
         // 端末が端まで描く設定（Android 15 以降は targetSdk 35 で強制）の時だけ
@@ -738,17 +791,20 @@ class BrowserActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        binding.webView.saveState(outState)
-        outState.putString(KEY_URL, currentUrl)
+        if (uiReady) {
+            binding.webView.saveState(outState)
+            outState.putString(KEY_URL, currentUrl)
+        }
     }
 
     override fun onPause() {
-        binding.webView.onPause()
+        if (uiReady) binding.webView.onPause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        if (!uiReady) return
         watchDownloads()
         binding.webView.onResume()
         refreshMainIcon()
@@ -757,11 +813,14 @@ class BrowserActivity : AppCompatActivity() {
     override fun onDestroy() {
         downloadWatch?.cancel()
         chipTicker?.cancel()
-        binding.webView.destroy()
+        if (uiReady) binding.webView.destroy()
         super.onDestroy()
     }
 
     companion object {
+        /** アプリ自身が開く時（履歴の行など）に添える。これがあれば既存タスクへは移らぬ。 */
+        const val EXTRA_LAUNCHED_INTERNALLY = "kuro_launched_internally"
+
         private const val KEY_URL = "kuro_url"
         private const val MENU_BACK = 1
         private const val MENU_FORWARD = 2

@@ -59,6 +59,9 @@
     <string name="appearance_dark">ダーク</string>
 
     <string name="retention_title">履歴の保存期間</string>
+    <string name="reuse_task_title">同じリンクを踏んだとき</string>
+    <string name="reuse_task_on">開いているタスクへ移る</string>
+    <string name="reuse_task_off">毎回新しく開く</string>
     <string name="clear_history_title">履歴をすべて削除</string>
     <string name="clear_history_message">すべての履歴を削除します。よろしいですか？</string>
     <string name="not_set">未設定</string>

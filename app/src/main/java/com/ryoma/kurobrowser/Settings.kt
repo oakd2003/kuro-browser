@@ -3,6 +3,7 @@ package com.ryoma.kurobrowser
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -19,6 +20,7 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     val retentionFlow: Flow<Int> = dataStore.data.map { it[KEY_RETENTION] ?: 7 }
     val mainBrowserFlow: Flow<String?> = dataStore.data.map { it[KEY_MAIN_BROWSER] }
     val uaFlow: Flow<String?> = dataStore.data.map { it[KEY_UA] }
+    val reuseTaskFlow: Flow<Boolean> = dataStore.data.map { it[KEY_REUSE_TASK] ?: true }
 
     suspend fun setSubdir(value: String) {
         dataStore.edit { it[KEY_SUBDIR] = value }
@@ -40,6 +42,10 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    suspend fun setReuseTask(value: Boolean) {
+        dataStore.edit { it[KEY_REUSE_TASK] = value }
+    }
+
     suspend fun subdir(): String = dataStore.data.first()[KEY_SUBDIR] ?: ""
 
     suspend fun retentionDays(): Int = dataStore.data.first()[KEY_RETENTION] ?: 7
@@ -48,11 +54,15 @@ class Settings(private val dataStore: DataStore<Preferences>) {
 
     suspend fun ua(): String? = dataStore.data.first()[KEY_UA]
 
+    /** 外から同じリンクを踏んだ時、既に開いているタスクへ移るか（既定は移る）。 */
+    suspend fun reuseTask(): Boolean = dataStore.data.first()[KEY_REUSE_TASK] ?: true
+
     companion object {
         private val KEY_SUBDIR = stringPreferencesKey("download_subdir")
         private val KEY_RETENTION = intPreferencesKey("history_retention_days")
         private val KEY_MAIN_BROWSER = stringPreferencesKey("main_browser_package")
         private val KEY_UA = stringPreferencesKey("ua_string")
+        private val KEY_REUSE_TASK = booleanPreferencesKey("reuse_task_for_same_url")
 
         fun get(context: Context): Settings = Settings(context.settingsDataStore)
     }

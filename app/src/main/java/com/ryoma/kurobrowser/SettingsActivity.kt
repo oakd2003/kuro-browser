@@ -30,6 +30,7 @@ class SettingsActivity : AppCompatActivity() {
         setupAppearance()
         setupSubdir()
         setupRetention()
+        setupReuseTask()
         setupClearHistory()
         setupMainBrowser()
         setupDefaultBrowser()
@@ -108,6 +109,32 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
+        }
+    }
+
+    /** 外から同じリンクを踏んだ時、既存のタスクへ移るか、毎回新しく開くか。 */
+    private fun setupReuseTask() {
+        lifecycleScope.launch {
+            settings.reuseTaskFlow.collect { on ->
+                binding.reuseTaskValue.text =
+                    getString(if (on) R.string.reuse_task_on else R.string.reuse_task_off)
+            }
+        }
+        binding.reuseTaskRow.setOnClickListener {
+            lifecycleScope.launch {
+                val on = settings.reuseTask()
+                val labels = arrayOf(
+                    getString(R.string.reuse_task_on),
+                    getString(R.string.reuse_task_off)
+                )
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle(R.string.reuse_task_title)
+                    .setSingleChoiceItems(labels, if (on) 0 else 1) { dialog, which ->
+                        lifecycleScope.launch { settings.setReuseTask(which == 0) }
+                        dialog.dismiss()
+                    }
+                    .show()
+            }
         }
     }
 
