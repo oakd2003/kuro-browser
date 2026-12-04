@@ -54,6 +54,18 @@
                 <data android:scheme="http" />
                 <data android:scheme="https" />
             </intent-filter>
+            <!-- 型（text/html など）付きの VIEW も受ける。これが無いと型付きのリンクは Chrome へ流れる。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" android:mimeType="text/html" />
+                <data android:scheme="https" android:mimeType="text/html" />
+                <data android:scheme="http" android:mimeType="text/plain" />
+                <data android:scheme="https" android:mimeType="text/plain" />
+                <data android:scheme="http" android:mimeType="application/xhtml+xml" />
+                <data android:scheme="https" android:mimeType="application/xhtml+xml" />
+            </intent-filter>
         </activity>
 
         <activity
