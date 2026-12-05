@@ -51,6 +51,11 @@ class BrowserActivity : AppCompatActivity() {
     private lateinit var history: HistoryRepository
     private var currentUrl: String = ""
     private var editing = false
+    /** PC 版で開くサイト（host）。DataStore から読み、以後は此処を見る。 */
+    private val desktopHosts = mutableSetOf<String>()
+    private var mobileUa: String = ""
+    private var appliedDesktop = false
+    private var uaSettling = false
     /** 既存タスクへ移って直に畳む道では binding を作らぬゆえ、以降の筈で見る。 */
     private var uiReady = false
 
@@ -115,15 +120,27 @@ class BrowserActivity : AppCompatActivity() {
         settings.setSupportMultipleWindows(false)
         settings.loadsImagesAutomatically = true
         settings.useWideViewPort = true
+        // viewport 指定の無い頁を 980px で描いたまま縮小せぬと、PC 版のように見える。
+        // Chrome と同じく、画面幅に合わせて縮小する。
+        settings.loadWithOverviewMode = true
+        settings.setSupportZoom(true)
+        settings.builtInZoomControls = true
+        settings.displayZoomControls = false
 
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
-        settings.userAgentString = Ua.clean(WebSettings.getDefaultUserAgent(this))
+        mobileUa = Ua.clean(WebSettings.getDefaultUserAgent(this))
+        settings.userAgentString = mobileUa
         lifecycleScope.launch {
-            Settings.get(this@BrowserActivity).ua()?.takeIf { it.isNotBlank() }?.let {
+            val store = Settings.get(this@BrowserActivity)
+            store.ua()?.takeIf { it.isNotBlank() }?.let {
+                mobileUa = it
                 settings.userAgentString = it
             }
+            desktopHosts.clear()
+            desktopHosts.addAll(store.desktopSites())
+            applyUaFor(hostOf(currentUrl), reload = false)
         }
 
         webView.webChromeClient = object : WebChromeClient() {
@@ -202,11 +219,14 @@ class BrowserActivity : AppCompatActivity() {
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 currentUrl = url
                 updateBar()
+                applyUaFor(hostOf(url), reload = true)
             }
 
             override fun onPageFinished(view: WebView, url: String) {
                 currentUrl = url
+                uaSettling = false
                 updateBar()
+                if (appliedDesktop) fitDesktopPage(view)
                 if (url.startsWith("http://") || url.startsWith("https://")) {
                     val title = view.title
                     lifecycleScope.launch { history.record(url, title) }
@@ -562,21 +582,83 @@ class BrowserActivity : AppCompatActivity() {
         }
     }
 
+    private fun hostOf(url: String?): String? =
+        if (url.isNullOrBlank()) null else runCatching { Uri.parse(url).host }.getOrNull()
+
+    private fun isDesktopHost(host: String?): Boolean = host != null && host in desktopHosts
+
+    /**
+     * url の host に合わせて UA を切り替える。食い違えば一度だけ読み直す
+     * （設定を変えた直後の頁へ即座に効かせる為）。
+     */
+    private fun applyUaFor(host: String?, reload: Boolean) {
+        val want = isDesktopHost(host)
+        if (want == appliedDesktop) return
+        appliedDesktop = want
+        val web = binding.webView
+        web.settings.userAgentString = if (want) Ua.desktop(mobileUa) else mobileUa
+        if (reload && !uaSettling && web.url != null) {
+            uaSettling = true
+            web.post { web.reload() }
+        }
+    }
+
+    /**
+     * PC 版の頁が画面より広い時、画面幅に収まるまで縮める（Chrome の PC 版と同じ見え方）。
+     * 頁が自分で width=device-width を名乗っておる時は其れを尊重し、触らぬ。
+     */
+    private fun fitDesktopPage(view: WebView) {
+        view.evaluateJavascript(
+            "(function(){var d=document.documentElement;" +
+                "var v=document.querySelector('meta[name=viewport]');" +
+                "var own=v&&/width\\s*=\\s*device-width/.test(v.content||'');" +
+                "return own?0:Math.max(d.scrollWidth,d.clientWidth);})()"
+        ) { raw ->
+            val w = raw.trim('"').toFloatOrNull() ?: 0f
+            if (w <= 0f) return@evaluateJavascript
+            val vw = view.width / resources.displayMetrics.density
+            if (w > vw + 8f) {
+                view.zoomBy((vw / w).coerceIn(0.2f, 1f))
+            }
+        }
+    }
+
+    /** いまの頁の host を PC 版で開く／戻す。 */
+    private fun toggleDesktopSite() {
+        val host = hostOf(currentUrl) ?: hostOf(binding.webView.url)
+        if (host == null) {
+            toast(getString(R.string.desktop_unavailable))
+            return
+        }
+        val on = host !in desktopHosts
+        if (on) desktopHosts.add(host) else desktopHosts.remove(host)
+        lifecycleScope.launch {
+            Settings.get(this@BrowserActivity).setDesktopSite(host, on)
+        }
+        appliedDesktop = !on          // 反転させて、UA の入れ替えを必ず通す
+        applyUaFor(host, reload = false)
+        binding.webView.reload()
+    }
+
     private fun showMoreMenu() {
         val popup = PopupMenu(this, binding.bar.btnMore)
         popup.menu.add(0, MENU_BACK, 0, R.string.menu_back).isEnabled = binding.webView.canGoBack()
         popup.menu.add(0, MENU_FORWARD, 1, R.string.menu_forward).isEnabled = binding.webView.canGoForward()
         popup.menu.add(0, MENU_RELOAD, 2, R.string.menu_reload)
-        popup.menu.add(0, MENU_FIND, 3, R.string.menu_find)
-        popup.menu.add(0, MENU_SHARE, 4, R.string.menu_share)
-        popup.menu.add(0, MENU_HISTORY, 5, R.string.menu_history)
-        popup.menu.add(0, MENU_DOWNLOADS, 6, R.string.menu_downloads)
-        popup.menu.add(0, MENU_SETTINGS, 7, R.string.menu_settings)
+        val desktop = popup.menu.add(0, MENU_DESKTOP, 3, R.string.menu_desktop_site)
+        desktop.isCheckable = true
+        desktop.isChecked = isDesktopHost(hostOf(currentUrl) ?: hostOf(binding.webView.url))
+        popup.menu.add(0, MENU_FIND, 4, R.string.menu_find)
+        popup.menu.add(0, MENU_SHARE, 5, R.string.menu_share)
+        popup.menu.add(0, MENU_HISTORY, 6, R.string.menu_history)
+        popup.menu.add(0, MENU_DOWNLOADS, 7, R.string.menu_downloads)
+        popup.menu.add(0, MENU_SETTINGS, 8, R.string.menu_settings)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 MENU_BACK -> if (binding.webView.canGoBack()) binding.webView.goBack()
                 MENU_FORWARD -> if (binding.webView.canGoForward()) binding.webView.goForward()
                 MENU_RELOAD -> binding.webView.reload()
+                MENU_DESKTOP -> toggleDesktopSite()
                 MENU_FIND -> showFindBar()
                 MENU_SHARE -> sharePage()
                 MENU_HISTORY -> startActivity(Intent(this, StartActivity::class.java))
@@ -718,6 +800,7 @@ class BrowserActivity : AppCompatActivity() {
             startDownload(url, binding.webView.settings.userAgentString, null, null)
             return
         }
+        applyUaFor(hostOf(url), reload = false)
         binding.webView.loadUrl(url)
     }
 
@@ -830,5 +913,6 @@ class BrowserActivity : AppCompatActivity() {
         private const val MENU_HISTORY = 6
         private const val MENU_DOWNLOADS = 7
         private const val MENU_SETTINGS = 8
+        private const val MENU_DESKTOP = 9
     }
 }

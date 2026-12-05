@@ -21,6 +21,8 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     val mainBrowserFlow: Flow<String?> = dataStore.data.map { it[KEY_MAIN_BROWSER] }
     val uaFlow: Flow<String?> = dataStore.data.map { it[KEY_UA] }
     val reuseTaskFlow: Flow<Boolean> = dataStore.data.map { it[KEY_REUSE_TASK] ?: true }
+    /** PC 版で開くサイト（host の集合）。 */
+    val desktopSitesFlow: Flow<Set<String>> = dataStore.data.map { parseSites(it[KEY_DESKTOP_SITES]) }
 
     suspend fun setSubdir(value: String) {
         dataStore.edit { it[KEY_SUBDIR] = value }
@@ -46,6 +48,17 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[KEY_REUSE_TASK] = value }
     }
 
+    /** host を PC 版で開くかどうかを覚える。 */
+    suspend fun setDesktopSite(host: String, on: Boolean) {
+        dataStore.edit { prefs ->
+            val now = parseSites(prefs[KEY_DESKTOP_SITES]).toMutableSet()
+            if (on) now.add(host) else now.remove(host)
+            prefs[KEY_DESKTOP_SITES] = now.joinToString(",")
+        }
+    }
+
+    suspend fun desktopSites(): Set<String> = parseSites(dataStore.data.first()[KEY_DESKTOP_SITES])
+
     suspend fun subdir(): String = dataStore.data.first()[KEY_SUBDIR] ?: ""
 
     suspend fun retentionDays(): Int = dataStore.data.first()[KEY_RETENTION] ?: 7
@@ -63,6 +76,10 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         private val KEY_MAIN_BROWSER = stringPreferencesKey("main_browser_package")
         private val KEY_UA = stringPreferencesKey("ua_string")
         private val KEY_REUSE_TASK = booleanPreferencesKey("reuse_task_for_same_url")
+        private val KEY_DESKTOP_SITES = stringPreferencesKey("desktop_sites")
+
+        private fun parseSites(raw: String?): Set<String> =
+            raw.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
         fun get(context: Context): Settings = Settings(context.settingsDataStore)
     }

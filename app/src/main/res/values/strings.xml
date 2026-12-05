@@ -20,6 +20,8 @@
     <string name="find_next">次へ</string>
     <string name="find_close">閉じる</string>
     <string name="menu_settings">設定</string>
+    <string name="menu_desktop_site">PC 版サイトを表示</string>
+    <string name="desktop_unavailable">この頁では切り替えられません</string>
 
     <string name="dl_dialog_title">ダウンロードの確認</string>
     <string name="dl_dir_label">保存先</string>
