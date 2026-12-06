@@ -68,6 +68,21 @@
             </intent-filter>
         </activity>
 
+        <!-- 文字を選んだ時のメニュー（Lynket で開く／検索 と同じ口） -->
+        <activity
+            android:name=".TextActionActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:label="@string/select_action_open"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".SettingsActivity"
             android:exported="false" />

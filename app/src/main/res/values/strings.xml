@@ -20,6 +20,8 @@
     <string name="find_next">次へ</string>
     <string name="find_close">閉じる</string>
     <string name="menu_settings">設定</string>
+    <string name="select_action_open">Kuro で開く</string>
+    <string name="not_a_link">リンクではありません</string>
     <string name="menu_desktop_site">PC 版サイトを表示</string>
     <string name="desktop_unavailable">この頁では切り替えられません</string>
 
