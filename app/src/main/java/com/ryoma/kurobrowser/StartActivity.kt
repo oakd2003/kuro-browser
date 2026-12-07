@@ -100,7 +100,7 @@ class StartActivity : AppCompatActivity() {
                             if (visits.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
                         binding.emptyView.visibility =
                             if (visits.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
-                        adapter.submit(visits)
+                        adapter.submit(this@StartActivity, visits)
                     }
             }
         }

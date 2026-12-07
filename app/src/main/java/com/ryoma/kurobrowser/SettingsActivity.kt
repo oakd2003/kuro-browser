@@ -87,13 +87,13 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         binding.retentionRow.setOnClickListener {
-            val options = RETENTION_OPTIONS
-            val labels = options.map { it.first }.toTypedArray()
+            val options = RETENTION_DAYS
+            val labels = options.map { retentionLabel(it) }.toTypedArray()
             AlertDialog.Builder(this)
                 .setTitle(R.string.retention_title)
                 .setItems(labels) { _, which ->
                     lifecycleScope.launch {
-                        settings.setRetention(options[which].second)
+                        settings.setRetention(options[which])
                         history.sweep()
                     }
                 }
@@ -253,7 +253,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.versionText.text = getString(R.string.version_fmt, version)
         binding.versionText.setOnLongClickListener {
             AlertDialog.Builder(this)
-                .setTitle("ブラウザの検出結果")
+                .setTitle(R.string.browsers_probe_title)
                 .setMessage(Browsers.diagnostics(this))
                 .setPositiveButton(android.R.string.ok, null)
                 .show()
@@ -268,8 +268,11 @@ class SettingsActivity : AppCompatActivity() {
         pkg
     }
 
-    private fun retentionLabel(days: Int): String =
-        RETENTION_OPTIONS.firstOrNull { it.second == days }?.first ?: "$days"
+    private fun retentionLabel(days: Int): String = when (days) {
+        0 -> getString(R.string.retention_off)
+        -1 -> getString(R.string.retention_forever)
+        else -> getString(R.string.retention_days, days)
+    }
 
     @Deprecated("呼び元の名を伝えるためだけに使う（API 30 の一加対策）")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -287,13 +290,6 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         private const val REQ_ROLE = 7302
-        private val RETENTION_OPTIONS = listOf(
-            "残さない" to 0,
-            "1日" to 1,
-            "7日" to 7,
-            "30日" to 30,
-            "90日" to 90,
-            "無期限" to -1
-        )
+        private val RETENTION_DAYS = listOf(0, 1, 7, 30, 90, -1)
     }
 }

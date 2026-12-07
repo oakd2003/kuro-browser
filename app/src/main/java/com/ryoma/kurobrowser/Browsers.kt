@@ -91,8 +91,10 @@ object Browsers {
         val browsers = queryBrowsers(context).map {
             it.activityInfo.packageName + " (" + it.loadLabel(pm) + ")"
         }
-        return "パッケージ取得数: " + visible + "\nブラウザ検出数: " + browsers.size +
-            "\n\n" + browsers.joinToString("\n")
+        return context.getString(
+            R.string.browsers_probe_body,
+            visible, browsers.size, browsers.joinToString("\n")
+        )
     }
 
     fun openInBrowser(context: Context, url: String?, packageName: String): Boolean {

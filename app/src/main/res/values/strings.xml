@@ -102,4 +102,67 @@
     <string name="dl_notif_multi">ほか %1$d 件</string>
     <string name="default_browser_set">既定ブラウザに設定</string>
     <string name="default_browser_held">既定のブラウザになっています</string>
+
+    <!-- 画面の見出しと入力欄 -->
+    <string name="dl_title">ダウンロード</string>
+    <string name="dl_empty">ダウンロードはありません</string>
+    <string name="settings_title">設定</string>
+    <string name="settings_subdir">ダウンロードのサブフォルダ</string>
+    <string name="settings_save">保存</string>
+    <string name="settings_main_browser">メインブラウザ</string>
+    <string name="settings_release">解除</string>
+    <string name="history_empty">履歴はありません</string>
+    <string name="url_hint">URLを入力</string>
+    <string name="history_search_hint">履歴を検索</string>
+    <string name="auth_username">ユーザー名</string>
+    <string name="auth_password">パスワード</string>
+    <string name="subdir_hint">（空の場合は Download 直下）</string>
+    <string name="dl_chip_extra">　他%1$d件</string>
+
+    <!-- 履歴の日付 -->
+    <string name="history_today">今日</string>
+    <string name="history_yesterday">昨日</string>
+    <string name="date_md">M月d日</string>
+    <string name="date_ymd">yyyy年M月d日</string>
+
+    <!-- 保持期間 -->
+    <string name="retention_off">残さない</string>
+    <string name="retention_days">%1$d日</string>
+    <string name="retention_forever">無期限</string>
+
+    <!-- 一覧の状態 -->
+    <string name="dl_status_receiving">0%%  ·  %1$s / %2$s（受信中）</string>
+    <string name="dl_status_pending">接続待ち（順番待ち）  ·  %1$s / %2$s</string>
+    <string name="dl_status_paused">停止中・%1$s  ·  %2$s / %3$s</string>
+    <string name="dl_status_failed">失敗  ·  %1$s</string>
+    <string name="dl_status_done">完了  ·  %1$s</string>
+    <string name="dl_status_unknown">不明</string>
+    <string name="dl_err_resume">続きから再開できませんでした</string>
+    <string name="dl_err_device">保存先が見つかりません</string>
+    <string name="dl_err_exists">同じ名前のファイルが存在します</string>
+    <string name="dl_err_file">書き込みに失敗しました</string>
+    <string name="dl_err_http_data">通信が途中で切断されました</string>
+    <string name="dl_err_space">空き容量が足りません</string>
+    <string name="dl_err_redirect">リダイレクトが繰り返されました</string>
+    <string name="dl_err_unhandled">サーバが想定外の応答を返しました</string>
+    <string name="dl_err_unknown">原因不明</string>
+    <string name="dl_err_http">HTTP %1$d</string>
+    <string name="dl_err_number">番号 %1$d</string>
+
+    <!-- 落とし物の失敗 -->
+    <string name="err_http_reply">サーバが応答しました</string>
+    <string name="err_timeout">応答がありませんでした</string>
+    <string name="err_host">宛先が見つかりません</string>
+    <string name="err_connection">通信が途中で切断されました</string>
+    <string name="err_space">空き容量が足りません</string>
+    <string name="err_download">ダウンロードできませんでした</string>
+    <string name="err_no_target">保存先を作成できませんでした</string>
+    <string name="err_no_write">ファイルに書き込めませんでした</string>
+
+    <!-- ブラウザの検出結果（版の長押し） -->
+    <string name="browsers_probe_title">ブラウザの検出結果</string>
+    <string name="browsers_probe_body">パッケージ取得数: %1$d
+ブラウザ検出数: %2$d
+
+%3$s</string>
 </resources>

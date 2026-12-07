@@ -121,7 +121,7 @@ class DownloadListActivity : AppCompatActivity() {
                     entity.id, entity.title, Downloader.FAILED, entity.soFar, entity.total, 0, entity.error
                 )
                 else -> Downloader.DlStatus(
-                    entity.id, entity.title, Downloader.FAILED, entity.soFar, entity.total, 0, "中断しました"
+                    entity.id, entity.title, Downloader.FAILED, entity.soFar, entity.total, 0, getString(R.string.dl_interrupted)
                 )
             }
             return DownloadItem(
@@ -420,12 +420,14 @@ class DownloadAdapter(
         return when (item.status) {
             DownloadManager.STATUS_RUNNING ->
                 if (pct >= 0) "$pct%  ·  $soFar / $total"
-                else "0%  ·  $soFar / $total（受信中）"
-            DownloadManager.STATUS_PENDING -> "接続待ち（順番待ち）  ·  $soFar / $total"
-            DownloadManager.STATUS_PAUSED -> "停止中・${pauseLabel(ctx, item.reason)}  ·  $soFar / $total"
-            DownloadManager.STATUS_FAILED -> "失敗  ·  ${reasonLabel(ctx, item.reason)}"
-            DownloadManager.STATUS_SUCCESSFUL -> "完了  ·  $total"
-            else -> "不明"
+                else ctx.getString(R.string.dl_status_receiving, soFar, total)
+            DownloadManager.STATUS_PENDING -> ctx.getString(R.string.dl_status_pending, soFar, total)
+            DownloadManager.STATUS_PAUSED ->
+                ctx.getString(R.string.dl_status_paused, pauseLabel(ctx, item.reason), soFar, total)
+            DownloadManager.STATUS_FAILED ->
+                ctx.getString(R.string.dl_status_failed, reasonLabel(ctx, item.reason))
+            DownloadManager.STATUS_SUCCESSFUL -> ctx.getString(R.string.dl_status_done, total)
+            else -> ctx.getString(R.string.dl_status_unknown)
         } + suffix
     }
 
@@ -437,16 +439,17 @@ class DownloadAdapter(
     }
 
     private fun reasonLabel(ctx: Context, reason: Int): String = when (reason) {
-        DownloadManager.ERROR_CANNOT_RESUME -> "続きから再開できませんでした"
-        DownloadManager.ERROR_DEVICE_NOT_FOUND -> "保存先が見つかりません"
-        DownloadManager.ERROR_FILE_ALREADY_EXISTS -> "同じ名前のファイルが存在します"
-        DownloadManager.ERROR_FILE_ERROR -> "書き込みに失敗しました"
-        DownloadManager.ERROR_HTTP_DATA_ERROR -> "通信が途中で切断されました"
-        DownloadManager.ERROR_INSUFFICIENT_SPACE -> "空き容量が足りません"
-        DownloadManager.ERROR_TOO_MANY_REDIRECTS -> "リダイレクトが繰り返されました"
-        DownloadManager.ERROR_UNHANDLED_HTTP_CODE -> "サーバが想定外の応答を返しました"
-        DownloadManager.ERROR_UNKNOWN -> "原因不明"
-        else -> if (reason in 100..599) "HTTP $reason" else "番号 $reason"
+        DownloadManager.ERROR_CANNOT_RESUME -> ctx.getString(R.string.dl_err_resume)
+        DownloadManager.ERROR_DEVICE_NOT_FOUND -> ctx.getString(R.string.dl_err_device)
+        DownloadManager.ERROR_FILE_ALREADY_EXISTS -> ctx.getString(R.string.dl_err_exists)
+        DownloadManager.ERROR_FILE_ERROR -> ctx.getString(R.string.dl_err_file)
+        DownloadManager.ERROR_HTTP_DATA_ERROR -> ctx.getString(R.string.dl_err_http_data)
+        DownloadManager.ERROR_INSUFFICIENT_SPACE -> ctx.getString(R.string.dl_err_space)
+        DownloadManager.ERROR_TOO_MANY_REDIRECTS -> ctx.getString(R.string.dl_err_redirect)
+        DownloadManager.ERROR_UNHANDLED_HTTP_CODE -> ctx.getString(R.string.dl_err_unhandled)
+        DownloadManager.ERROR_UNKNOWN -> ctx.getString(R.string.dl_err_unknown)
+        else -> if (reason in 100..599) ctx.getString(R.string.dl_err_http, reason)
+        else ctx.getString(R.string.dl_err_number, reason)
     }
 
     private fun percent(item: DownloadItem): Int {

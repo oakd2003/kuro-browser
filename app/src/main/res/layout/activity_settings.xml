@@ -32,7 +32,7 @@
             android:layout_weight="1"
             android:textSize="18sp"
             android:textStyle="bold"
-            android:text="設定"
+            android:text="@string/settings_title"
             android:textColor="@color/text_primary" />
     </LinearLayout>
 
@@ -51,7 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textStyle="bold"
-                android:text="外観" />
+                android:text="@string/appearance_title" />
 
             <LinearLayout
                 android:id="@+id/appearanceRow"
@@ -90,7 +90,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:textStyle="bold"
-                android:text="ダウンロードのサブフォルダ" />
+                android:text="@string/settings_subdir" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -103,7 +103,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="（空の場合は Download 直下）"
+                    android:hint="@string/subdir_hint"
                     android:inputType="text"
                     android:imeOptions="actionDone"
                     android:singleLine="true"
@@ -113,7 +113,7 @@
                     android:id="@+id/saveSubdir"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="保存" />
+                    android:text="@string/settings_save" />
             </LinearLayout>
 
             <View
@@ -127,7 +127,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:textStyle="bold"
-                android:text="履歴の保存期間" />
+                android:text="@string/retention_title" />
 
             <LinearLayout
                 android:id="@+id/retentionRow"
@@ -166,7 +166,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:textStyle="bold"
-                android:text="リンクを開いたとき" />
+                android:text="@string/reuse_task_title" />
 
             <LinearLayout
                 android:id="@+id/reuseTaskRow"
@@ -205,7 +205,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:textStyle="bold"
-                android:text="通知をタップしたとき" />
+                android:text="@string/notify_open_title" />
 
             <LinearLayout
                 android:id="@+id/notifyOpenRow"
@@ -244,7 +244,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:textStyle="bold"
-                android:text="検索先" />
+                android:text="@string/search_engine_title" />
 
             <LinearLayout
                 android:id="@+id/searchEngineRow"
@@ -283,7 +283,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="履歴をすべて削除" />
+                android:text="@string/clear_history_title" />
 
             <View
                 android:layout_width="match_parent"
@@ -296,7 +296,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:textStyle="bold"
-                android:text="メインブラウザ" />
+                android:text="@string/settings_main_browser" />
 
             <LinearLayout
                 android:id="@+id/mainBrowserRow"
@@ -329,7 +329,7 @@
                     android:id="@+id/clearMainBrowser"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="解除"
+                    android:text="@string/settings_release"
                     android:visibility="gone" />
             </LinearLayout>
 

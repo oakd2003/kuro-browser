@@ -459,7 +459,7 @@ class BrowserActivity : AppCompatActivity() {
                 active.forEach { stalledSince.putIfAbsent(it.id, System.currentTimeMillis()) }
                 val newest = active.first()
                 val name = newest.title ?: "download"
-                val extra = if (active.size > 1) "　他${active.size - 1}件" else ""
+                val extra = if (active.size > 1) getString(R.string.dl_chip_extra, active.size - 1) else ""
                 val pct = Downloader.percent(newest)
                 val soFar = Formatter.formatShortFileSize(this@BrowserActivity, newest.soFar)
                 val total = if (newest.total > 0)

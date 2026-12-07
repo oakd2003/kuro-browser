@@ -22,8 +22,8 @@ class HistoryAdapter(
 
     private var rows: List<HistoryRow> = emptyList()
 
-    fun submit(visits: List<Visit>) {
-        rows = buildRows(visits)
+    fun submit(context: android.content.Context, visits: List<Visit>) {
+        rows = buildRows(context, visits)
         notifyDataSetChanged()
     }
 
@@ -77,11 +77,11 @@ class HistoryAdapter(
         private const val TYPE_ITEM = 1
         private val timeFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
 
-        fun buildRows(visits: List<Visit>): List<HistoryRow> {
+        fun buildRows(context: android.content.Context, visits: List<Visit>): List<HistoryRow> {
             val result = mutableListOf<HistoryRow>()
             var lastLabel: String? = null
             for (v in visits) {
-                val label = dateLabel(v.visitedAt)
+                val label = dateLabel(context, v.visitedAt)
                 if (label != lastLabel) {
                     result.add(HistoryRow.Header(label))
                     lastLabel = label
@@ -91,7 +91,7 @@ class HistoryAdapter(
             return result
         }
 
-        private fun dateLabel(ts: Long): String {
+        private fun dateLabel(context: android.content.Context, ts: Long): String {
             val d = Calendar.getInstance().apply { timeInMillis = ts }
             val now = Calendar.getInstance()
             fun clear(c: Calendar) {
@@ -104,10 +104,13 @@ class HistoryAdapter(
             clear(now)
             val days = ((now.timeInMillis - d.timeInMillis) / 86_400_000L).toInt()
             return when (days) {
-                0 -> "今日"
-                1 -> "昨日"
+                0 -> context.getString(R.string.history_today)
+                1 -> context.getString(R.string.history_yesterday)
                 else -> {
-                    val pattern = if (d.get(Calendar.YEAR) == now.get(Calendar.YEAR)) "M月d日" else "yyyy年M月d日"
+                    val pattern = context.getString(
+                        if (d.get(Calendar.YEAR) == now.get(Calendar.YEAR)) R.string.date_md
+                        else R.string.date_ymd
+                    )
                     SimpleDateFormat(pattern, Locale.getDefault()).format(d.time)
                 }
             }

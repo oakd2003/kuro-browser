@@ -32,7 +32,7 @@
             android:layout_weight="1"
             android:textSize="18sp"
             android:textStyle="bold"
-            android:text="ダウンロード"
+            android:text="@string/dl_title"
             android:textColor="@color/text_primary" />
 
         <TextView
@@ -64,7 +64,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="ダウンロードはありません"
+            android:text="@string/dl_empty"
             android:textColor="@color/text_secondary"
             android:visibility="gone" />
     </FrameLayout>

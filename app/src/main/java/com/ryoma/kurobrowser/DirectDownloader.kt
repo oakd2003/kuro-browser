@@ -205,7 +205,7 @@ object DirectDownloader {
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
                 target = app.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: throw IllegalStateException("保存先を作成できませんでした")
+                    ?: throw IllegalStateException(app.getString(R.string.err_no_target))
             }
             val mode = when {
                 append -> "wa"
@@ -213,7 +213,7 @@ object DirectDownloader {
                 else -> "w"
             }
             out = app.contentResolver.openOutputStream(target, mode)
-                ?: throw IllegalStateException("ファイルに書き込めませんでした")
+                ?: throw IllegalStateException(app.getString(R.string.err_no_write))
 
             val start = Downloader.DlStatus(id, fileName, Downloader.RUNNING, soFar, total, 0)
             publish(id, start)
@@ -261,7 +261,7 @@ object DirectDownloader {
             // 途中まで書けた物は伏せたまま残し、続きから受けられるようにする。
             val keep = !stopped && target != null && soFar > 0
             if (!keep) runCatching { if (target != null) app.contentResolver.delete(target, null, null) }
-            val msg = if (stopped) app.getString(R.string.dl_cancelled) else wordFor(e)
+            val msg = if (stopped) app.getString(R.string.dl_cancelled) else wordFor(app, e)
             val bad = Downloader.DlStatus(
                 id, fileName, Downloader.FAILED,
                 if (keep) soFar else 0, if (keep) total else -1, 0, msg
@@ -294,15 +294,16 @@ object DirectDownloader {
         return if (len > 0) from + len else -1
     }
 
-    private fun wordFor(e: Exception): String {
+    private fun wordFor(context: Context, e: Exception): String {
         val m = (e.message ?: "").lowercase()
         return when {
-            m.contains("http ") -> e.message ?: "サーバが応答しました"
-            m.contains("timeout") || m.contains("timed out") -> "応答がありませんでした"
-            m.contains("unable to resolve") || m.contains("unknownhost") -> "宛先が見つかりません"
-            m.contains("connection") || m.contains("reset") || m.contains("broken pipe") -> "通信が途中で切断されました"
-            m.contains("space") || m.contains("no space") -> "空き容量が足りません"
-            else -> e.message ?: "ダウンロードできませんでした"
+            m.contains("http ") -> e.message ?: context.getString(R.string.err_http_reply)
+            m.contains("timeout") || m.contains("timed out") -> context.getString(R.string.err_timeout)
+            m.contains("unable to resolve") || m.contains("unknownhost") -> context.getString(R.string.err_host)
+            m.contains("connection") || m.contains("reset") || m.contains("broken pipe") ->
+                context.getString(R.string.err_connection)
+            m.contains("space") || m.contains("no space") -> context.getString(R.string.err_space)
+            else -> e.message ?: context.getString(R.string.err_download)
         }
     }
 

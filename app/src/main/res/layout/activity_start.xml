@@ -19,7 +19,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="URLを入力"
+            android:hint="@string/url_hint"
             android:inputType="textUri"
             android:imeOptions="actionGo"
             android:singleLine="true"
@@ -52,7 +52,7 @@
         android:id="@+id/searchInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="履歴を検索"
+        android:hint="@string/history_search_hint"
         android:inputType="text"
         android:imeOptions="actionSearch"
         android:singleLine="true"
@@ -76,7 +76,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="履歴はありません"
+            android:text="@string/history_empty"
             android:textColor="@color/text_secondary"
             android:visibility="gone" />
     </FrameLayout>
