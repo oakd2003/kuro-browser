@@ -5,11 +5,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import kotlinx.coroutines.runBlocking
 
 /**
  * 文字を選んだ時のメニュー（ACTION_PROCESS_TEXT）から呼ばれる口。
- * 選んだ文字がリンクなら、その頁を Kuro で開く。リンクでなければ其の旨を伝えて閉じる。
- * Kuro は検索を持たぬ（正本 §46）ゆえ、検索へは回さぬ。
+ * 選んだ文字がリンクなら、その頁を Kuro で開く。リンクでなければ、設定の検索先で調べる。
  */
 class TextActionActivity : Activity() {
 
@@ -21,8 +21,18 @@ class TextActionActivity : Activity() {
             ?.trim()
             .orEmpty()
 
-        val url = if (intent?.action == Intent.ACTION_PROCESS_TEXT) toUrl(text) else null
-        if (url == null) {
+        if (intent?.action != Intent.ACTION_PROCESS_TEXT || text.isEmpty()) {
+            Toast.makeText(this, R.string.not_a_link, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+
+        // 検索先の札は小さな設定ゆえ、その場で読んでも待たされぬ。
+        val engine = SearchEngine.of(
+            runBlocking { Settings.get(this@TextActionActivity).searchEngine() }
+        )
+        val target = Address.resolve(text, engine)
+        if (target == null) {
             Toast.makeText(this, R.string.not_a_link, Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -30,26 +40,8 @@ class TextActionActivity : Activity() {
 
         val open = Intent(this, BrowserActivity::class.java)
             .setAction(Intent.ACTION_VIEW)
-            .setData(Uri.parse(url))
+            .setData(Uri.parse(target))
         startActivity(open)
         finish()
-    }
-
-    /** 選んだ文字がリンクかを見る。前後の空白は捨て、中に空白があればリンクと見なさぬ。 */
-    private fun toUrl(raw: String): String? {
-        if (raw.isEmpty() || raw.any { it.isWhitespace() }) return null
-        if (raw.startsWith("http://", true) || raw.startsWith("https://", true)) {
-            val uri = Uri.parse(raw)
-            return if (!uri.host.isNullOrBlank()) raw else null
-        }
-        return if (HOST_LIKE.matches(raw)) "https://$raw" else null
-    }
-
-    private companion object {
-        /** example.com・www.example.co.jp/path?q=1 のような形だけをリンクと見る。 */
-        val HOST_LIKE = Regex(
-            "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+" +
-                "[A-Za-z]{2,24}(?::\\d{1,5})?(?:[/?#]\\S*)?$"
-        )
     }
 }

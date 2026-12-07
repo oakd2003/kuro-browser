@@ -537,13 +537,7 @@ class BrowserActivity : AppCompatActivity() {
 
         binding.bar.urlEdit.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
-                val uri = Browsers.parseUrlInput(binding.bar.urlEdit.text.toString())
-                if (uri == null) {
-                    toast(getString(R.string.invalid_url))
-                } else {
-                    exitEdit(cancel = false)
-                    load(uri.toString())
-                }
+                submitAddress(binding.bar.urlEdit.text.toString())
                 true
             } else {
                 false
@@ -558,6 +552,22 @@ class BrowserActivity : AppCompatActivity() {
 
         binding.bar.btnMore.setOnClickListener { showMoreMenu() }
         refreshMainIcon()
+    }
+
+    /**
+     * 住所欄の入力を開く。URL に読めぬ語は、設定の検索先へ送る（v1 の「検索は無い」を改めた）。
+     */
+    private fun submitAddress(raw: String) {
+        lifecycleScope.launch {
+            val engine = SearchEngine.of(Settings.get(this@BrowserActivity).searchEngine())
+            val url = Address.resolve(raw, engine)
+            if (url == null) {
+                toast(getString(R.string.invalid_url))
+            } else {
+                exitEdit(cancel = false)
+                load(url)
+            }
+        }
     }
 
     /** メインの口には、選んだブラウザの絵柄を出す（未登録なら「メイン」の字）。 */

@@ -117,12 +117,15 @@ class StartActivity : AppCompatActivity() {
     }
 
     private fun navigate(input: String) {
-        val uri = Browsers.parseUrlInput(input)
-        if (uri == null) {
-            toast(getString(R.string.invalid_url))
-            return
+        lifecycleScope.launch {
+            val engine = SearchEngine.of(Settings.get(this@StartActivity).searchEngine())
+            val url = Address.resolve(input, engine)
+            if (url == null) {
+                toast(getString(R.string.invalid_url))
+                return@launch
+            }
+            openInNewTask(url)
         }
-        openInNewTask(uri.toString())
     }
 
     private fun openInNewTask(url: String) {

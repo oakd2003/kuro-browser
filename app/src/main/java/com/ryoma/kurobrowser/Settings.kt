@@ -23,6 +23,9 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     val reuseTaskFlow: Flow<Boolean> = dataStore.data.map { it[KEY_REUSE_TASK] ?: true }
     /** PC 版で開くサイト（host の集合）。 */
     val desktopSitesFlow: Flow<Set<String>> = dataStore.data.map { parseSites(it[KEY_DESKTOP_SITES]) }
+    /** 住所欄の語を送る検索先（`SearchEngine.id`）。 */
+    val searchEngineFlow: Flow<String> =
+        dataStore.data.map { it[KEY_SEARCH_ENGINE] ?: SearchEngine.DEFAULT.id }
 
     suspend fun setSubdir(value: String) {
         dataStore.edit { it[KEY_SUBDIR] = value }
@@ -48,6 +51,10 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[KEY_REUSE_TASK] = value }
     }
 
+    suspend fun setSearchEngine(value: String) {
+        dataStore.edit { it[KEY_SEARCH_ENGINE] = value }
+    }
+
     /** host を PC 版で開くかどうかを覚える。 */
     suspend fun setDesktopSite(host: String, on: Boolean) {
         dataStore.edit { prefs ->
@@ -70,6 +77,10 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     /** 外から同じリンクを踏んだ時、既に開いているタスクへ移るか（既定は移る）。 */
     suspend fun reuseTask(): Boolean = dataStore.data.first()[KEY_REUSE_TASK] ?: true
 
+    /** 住所欄の語を送る検索先（既定は Google）。 */
+    suspend fun searchEngine(): String =
+        dataStore.data.first()[KEY_SEARCH_ENGINE] ?: SearchEngine.DEFAULT.id
+
     companion object {
         private val KEY_SUBDIR = stringPreferencesKey("download_subdir")
         private val KEY_RETENTION = intPreferencesKey("history_retention_days")
@@ -77,6 +88,7 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         private val KEY_UA = stringPreferencesKey("ua_string")
         private val KEY_REUSE_TASK = booleanPreferencesKey("reuse_task_for_same_url")
         private val KEY_DESKTOP_SITES = stringPreferencesKey("desktop_sites")
+        private val KEY_SEARCH_ENGINE = stringPreferencesKey("search_engine")
 
         private fun parseSites(raw: String?): Set<String> =
             raw.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()

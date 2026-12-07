@@ -31,6 +31,7 @@ class SettingsActivity : AppCompatActivity() {
         setupSubdir()
         setupRetention()
         setupReuseTask()
+        setupSearchEngine()
         setupClearHistory()
         setupMainBrowser()
         setupDefaultBrowser()
@@ -109,6 +110,29 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
+        }
+    }
+
+    /** 住所欄の語を送る検索先を選ぶ。 */
+    private fun setupSearchEngine() {
+        val engines = SearchEngine.values()
+        lifecycleScope.launch {
+            settings.searchEngineFlow.collect { id ->
+                binding.searchEngineValue.text = SearchEngine.of(id).label
+            }
+        }
+        binding.searchEngineRow.setOnClickListener {
+            lifecycleScope.launch {
+                val current = SearchEngine.of(settings.searchEngine())
+                val labels = engines.map { it.label }.toTypedArray()
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle(R.string.search_engine_title)
+                    .setSingleChoiceItems(labels, engines.indexOf(current)) { dialog, which ->
+                        lifecycleScope.launch { settings.setSearchEngine(engines[which].id) }
+                        dialog.dismiss()
+                    }
+                    .show()
+            }
         }
     }
 
