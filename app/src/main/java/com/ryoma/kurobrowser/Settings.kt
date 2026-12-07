@@ -26,6 +26,9 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     /** 住所欄の語を送る検索先（`SearchEngine.id`）。 */
     val searchEngineFlow: Flow<String> =
         dataStore.data.map { it[KEY_SEARCH_ENGINE] ?: SearchEngine.DEFAULT.id }
+    /** 完了通知をタップした時、一覧ではなくファイルを直接開くか（既定は開かぬ）。 */
+    val notifyOpenFileFlow: Flow<Boolean> =
+        dataStore.data.map { it[KEY_NOTIFY_OPEN_FILE] ?: false }
 
     suspend fun setSubdir(value: String) {
         dataStore.edit { it[KEY_SUBDIR] = value }
@@ -55,6 +58,10 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[KEY_SEARCH_ENGINE] = value }
     }
 
+    suspend fun setNotifyOpenFile(value: Boolean) {
+        dataStore.edit { it[KEY_NOTIFY_OPEN_FILE] = value }
+    }
+
     /** host を PC 版で開くかどうかを覚える。 */
     suspend fun setDesktopSite(host: String, on: Boolean) {
         dataStore.edit { prefs ->
@@ -81,6 +88,10 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     suspend fun searchEngine(): String =
         dataStore.data.first()[KEY_SEARCH_ENGINE] ?: SearchEngine.DEFAULT.id
 
+    /** 完了通知をタップした時、ファイルを直接開くか（既定は開かず一覧へ）。 */
+    suspend fun notifyOpenFile(): Boolean =
+        dataStore.data.first()[KEY_NOTIFY_OPEN_FILE] ?: false
+
     companion object {
         private val KEY_SUBDIR = stringPreferencesKey("download_subdir")
         private val KEY_RETENTION = intPreferencesKey("history_retention_days")
@@ -89,6 +100,7 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         private val KEY_REUSE_TASK = booleanPreferencesKey("reuse_task_for_same_url")
         private val KEY_DESKTOP_SITES = stringPreferencesKey("desktop_sites")
         private val KEY_SEARCH_ENGINE = stringPreferencesKey("search_engine")
+        private val KEY_NOTIFY_OPEN_FILE = booleanPreferencesKey("notify_open_file")
 
         private fun parseSites(raw: String?): Set<String> =
             raw.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()

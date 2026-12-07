@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
 
 /**
@@ -109,10 +110,10 @@ class DownloadService : Service() {
     private fun onTick(req: Request, s: Downloader.DlStatus) {
         when (s.status) {
             Downloader.SUCCESSFUL -> {
-                postResult(req, true, null)
+                postResult(req, true, null, s.uri)
             }
             Downloader.FAILED -> {
-                postResult(req, false, s.message)
+                postResult(req, false, s.message, null)
             }
             else -> {
                 val now = System.currentTimeMillis()
@@ -154,11 +155,16 @@ class DownloadService : Service() {
         return b.build()
     }
 
-    private fun postResult(req: Request, ok: Boolean, msg: String?) {
+    private fun postResult(req: Request, ok: Boolean, msg: String?, uri: String?) {
         val nm = getSystemService(NotificationManager::class.java)
-        val body = if (ok) getString(R.string.dl_notif_done_body)
-        else getString(R.string.dl_notif_fail_body, msg ?: "")
-        val n = NotificationCompat.Builder(this, CHANNEL)
+        // 設定「通知をタップしたとき」が「ファイルを開く」なら、完了の知らせは保存先へ飛ばす。
+        val openFile = ok && !uri.isNullOrBlank() && notifyOpensFile()
+        val body = when {
+            !ok -> getString(R.string.dl_notif_fail_body, msg ?: "")
+            openFile -> getString(R.string.dl_notif_done_open)
+            else -> getString(R.string.dl_notif_done_body)
+        }
+        val b = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(
                 if (ok) android.R.drawable.stat_sys_download_done
                 else android.R.drawable.stat_notify_error
@@ -166,13 +172,31 @@ class DownloadService : Service() {
             .setContentTitle(req.name)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setContentIntent(listIntent())
+            .setContentIntent(
+                if (openFile) openFileIntent(uri!!, req.mimeType ?: "*/*", req.id)
+                else listIntent()
+            )
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-        nm.notify(resultId(req.id), n)
+        if (openFile) b.addAction(0, getString(R.string.dl_notif_open_list), listIntent())
+        nm.notify(resultId(req.id), b.build())
+    }
+
+    private fun notifyOpensFile(): Boolean =
+        runCatching { runBlocking { Settings.get(applicationContext).notifyOpenFile() } }.getOrDefault(false)
+
+    private fun openFileIntent(uri: String, mime: String, id: Long): PendingIntent {
+        val i = Intent(this, OpenFileActivity::class.java).apply {
+            putExtra(OpenFileActivity.EXTRA_URI, uri)
+            putExtra(OpenFileActivity.EXTRA_TYPE, mime)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        return PendingIntent.getActivity(
+            this, (id.hashCode() xor 0x5F5F), i,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private fun listIntent(): PendingIntent {

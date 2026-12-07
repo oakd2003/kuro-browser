@@ -251,7 +251,7 @@ object DirectDownloader {
             val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
             app.contentResolver.update(target, done, null, null)
 
-            val ok = Downloader.DlStatus(id, fileName, Downloader.SUCCESSFUL, soFar, soFar, 0)
+            val ok = Downloader.DlStatus(id, fileName, Downloader.SUCCESSFUL, soFar, soFar, 0, uri = target.toString())
             publish(id, ok)
             tick(ok)
             db.updateState(id, soFar, soFar, 1, null, target.toString())

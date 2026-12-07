@@ -70,7 +70,9 @@ object Downloader {
         val soFar: Long,
         val total: Long,
         val reason: Int,
-        val message: String? = null
+        val message: String? = null,
+        /** 保存先（content:// の Uri）。落とし終えた物だけ持つ。 */
+        val uri: String? = null
     )
 
     fun statuses(context: Context, onlyIds: List<Long>? = null): List<DlStatus> {

@@ -83,6 +83,14 @@
             </intent-filter>
         </activity>
 
+        <!-- 完了通知からファイルを直接開く時の口（画面は持たぬ） -->
+        <activity
+            android:name=".OpenFileActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name=".SettingsActivity"
             android:exported="false" />

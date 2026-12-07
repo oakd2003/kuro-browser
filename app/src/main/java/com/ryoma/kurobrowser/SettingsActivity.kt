@@ -31,6 +31,7 @@ class SettingsActivity : AppCompatActivity() {
         setupSubdir()
         setupRetention()
         setupReuseTask()
+        setupNotifyOpen()
         setupSearchEngine()
         setupClearHistory()
         setupMainBrowser()
@@ -114,6 +115,32 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /** 住所欄の語を送る検索先を選ぶ。 */
+    /** 完了通知をタップした時、一覧を開くかファイルを開くか。 */
+    private fun setupNotifyOpen() {
+        lifecycleScope.launch {
+            settings.notifyOpenFileFlow.collect { on ->
+                binding.notifyOpenValue.text =
+                    getString(if (on) R.string.notify_open_file else R.string.notify_open_list)
+            }
+        }
+        binding.notifyOpenRow.setOnClickListener {
+            lifecycleScope.launch {
+                val on = settings.notifyOpenFile()
+                val labels = arrayOf(
+                    getString(R.string.notify_open_list),
+                    getString(R.string.notify_open_file)
+                )
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle(R.string.notify_open_title)
+                    .setSingleChoiceItems(labels, if (on) 1 else 0) { dialog, which ->
+                        lifecycleScope.launch { settings.setNotifyOpenFile(which == 1) }
+                        dialog.dismiss()
+                    }
+                    .show()
+            }
+        }
+    }
+
     private fun setupSearchEngine() {
         val engines = SearchEngine.values()
         lifecycleScope.launch {
