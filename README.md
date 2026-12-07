@@ -1,5 +1,7 @@
 # Kuro Browser
 
+日本語 | [English](#english)
+
 Android の WebView を土台にした、小さなブラウザです。市販のブラウザから不要な機能を削り、次の3点を軸にしています。
 
 - **下部のツールバー1本** — 「閉じる / アドレスとタイトル / メイン / その他」が常に同じ位置にあります。親指の届く範囲で操作が完結します。
@@ -84,3 +86,96 @@ keyPassword=...
 ## ライセンス
 
 [Apache License 2.0](LICENSE)。
+
+---
+
+<a id="english"></a>
+
+# Kuro Browser (English)
+
+[日本語](#kuro-browser) | English
+
+A small browser built on Android's WebView. It strips the parts of a commercial browser this author never used and keeps three ideas at its core.
+
+- **One toolbar at the bottom** — Close / address and title / Main / More always sit in the same place, within thumb reach.
+- **Its own downloader** — `DownloadService` handles page downloads and shows progress and the reason for any failure in the toolbar and in a list. Range requests are supported, so an interrupted download resumes where it stopped.
+- **History for this app only** — it does not use the system history; only pages opened in Kuro are kept, in a single database. How long to keep them and the maximum count are set in Settings.
+
+## How it was made
+
+**Nearly all of this app's code was written through "vibe coding" — a conversation with AI.**
+
+- Design decisions, code generation and most fixes came out of those exchanges.
+- The human side was policy and specification, testing on a real device, signing and distribution.
+- The author is not a professional app developer and cannot claim to understand every detail of the code.
+- So there may be unintended bugs, or places where the description and the behaviour disagree. If you find one, an Issue is welcome.
+
+This is not software that was "hand-written one line at a time", and that is worth saying up front.
+
+## Features
+
+| Area | What it does |
+| --- | --- |
+| Pages | WebView, back / forward / reload, find in page, share, a Basic auth dialog; PDFs are treated as downloads |
+| Start page | Address field on top, history below, a settings button at the top right |
+| Downloads | A confirm dialog (folder and file name are editable), continues in a foreground service, notifications, progress in the toolbar, a list, delete all, resume, open the file |
+| History | One database, a retention period (7 days by default) and a cap of 5,000 entries |
+| Appearance | Follow the system setting / light / dark |
+| Default browser | Requested through RoleManager from Settings; a screen for switching to another browser is also there |
+| Desktop view | "More" at the bottom → "Request desktop site" switches only the current site to the desktop layout, remembered per site. Pages that do not set a viewport width are scaled to fit the screen, the way Chrome does it |
+| Same link again | When another app opens a link that is already open, Kuro moves to that task (the page is not reloaded, so history does not grow). Settings can change this to always open a new one |
+| Selected text | Selecting text in another app shows "Open or search in Kuro". If the text is a link it opens the page; otherwise it searches |
+| Search | A word that is not a URL in the address field is searched. The engine is chosen in Settings (Google, DuckDuckGo, Bing, Startpage; Google by default) |
+| Notifications | Progress and completion of downloads. Tapping a finished notification can open the list or the file (set in Settings; the list by default) |
+| Language | The UI follows the device language: Japanese or English. Other languages fall back to Japanese |
+
+## Building
+
+JDK 17 or newer and the Android SDK (platform 35, build-tools 35.0.0) are required. The Gradle wrapper is included, so a separate Gradle install is not needed.
+
+```bash
+git clone <this repo> kuro-browser
+cd kuro-browser
+./gradlew assembleDebug        # builds without a signing key (debug signature)
+```
+
+Put `sdk.dir=` in `local.properties` (Android Studio writes it for you).
+
+### Building a signed release
+
+The keystore password never goes into the repository. Provide one of the following and `assembleRelease` signs with that key:
+
+1. the file pointed to by the `KURO_KEYSTORE_PROPERTIES` environment variable,
+2. the file pointed to by `keystore.properties=<path>` in `local.properties`,
+3. `~/.local/opt/kuro-build/keystore.properties`.
+
+The file has four lines:
+
+```properties
+storeFile=/absolute/path/to/release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Without any of them the build falls back to a debug signature. The APKs distributed from this repository are signed with the author's key, so **an update must use the same key**.
+
+## Known limitations (some intended)
+
+- **Cleartext traffic is allowed everywhere** (`network_security_config.xml`), because plain HTTP pages must open.
+- **`QUERY_ALL_PACKAGES`** is used so the browser picker can list other browsers.
+- `REQUEST_INSTALL_PACKAGES` is used to open downloaded APKs.
+- No sync, accounts, ads or analytics. Traffic goes only to the pages opened and the files downloaded.
+- minSdk is 30 (Android 11). targetSdk is 35, so on Android 15 and later the app is edge-to-edge, with padding that keeps the top of the page below the status bar.
+
+## Origin
+
+It was written from scratch with the aim of "removing what is not needed from Lynket and adding what this author actually uses". The record of how the specification changed lives with the author.
+
+## Disclaimer
+
+Made by one person for personal use. No warranty (Apache-2.0 sections 7 and 8). Nothing here is meant to damage a device, but use it at your own risk.
+
+## License
+
+[Apache License 2.0](LICENSE).
