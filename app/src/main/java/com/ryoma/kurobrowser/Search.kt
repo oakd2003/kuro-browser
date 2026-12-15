@@ -38,12 +38,26 @@ object Address {
     fun resolve(raw: String, engine: SearchEngine): String? {
         val s = raw.trim()
         if (s.isEmpty()) return null
+        return asUrl(s) ?: searchUrl(s, engine)
+    }
+
+    /** URL として読める時だけその URL を返す。検索語なら null。 */
+    fun asUrl(raw: String): String? {
+        val s = raw.trim()
+        if (s.isEmpty()) return null
         val explicitScheme = s.contains("://")
         val uri = Browsers.parseUrlInput(s)
-        if (uri == null) return search(s, engine)
+        if (uri == null) return null
         if (explicitScheme) return uri.toString()
-        val host = uri.host ?: return search(s, engine)
-        return if (looksLikeHost(host)) uri.toString() else search(s, engine)
+        val host = uri.host ?: return null
+        return if (looksLikeHost(host)) uri.toString() else null
+    }
+
+    /** 検索語を検索先の URL にする。空なら null。 */
+    fun searchUrl(raw: String, engine: SearchEngine): String? {
+        val s = raw.trim()
+        if (s.isEmpty()) return null
+        return engine.urlFor(if (s.length > MAX_QUERY) s.substring(0, MAX_QUERY) else s)
     }
 
     /** 「example.com」のような形だけを URL と見る（「2+2」「1234」は検索へ）。 */
@@ -57,6 +71,4 @@ object Address {
         return tld.length >= 2 && tld.all { it.isLetter() }
     }
 
-    private fun search(text: String, engine: SearchEngine): String =
-        engine.urlFor(if (text.length > MAX_QUERY) text.substring(0, MAX_QUERY) else text)
 }

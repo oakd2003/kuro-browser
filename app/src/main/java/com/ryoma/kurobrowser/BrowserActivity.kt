@@ -3,6 +3,8 @@ package com.ryoma.kurobrowser
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.app.DownloadManager
+import android.text.Editable
+import android.text.TextWatcher
 import android.text.format.Formatter
 import android.content.Context
 import android.content.Intent
@@ -52,7 +54,7 @@ class BrowserActivity : AppCompatActivity() {
     private lateinit var history: HistoryRepository
     private var currentUrl: String = ""
     private var editing = false
-    private var urlAsciiMode = true
+    private var engine: SearchEngine = SearchEngine.DEFAULT
     /** PC 版で開くサイト（host）。DataStore から読み、以後は此処を見る。 */
     private val desktopHosts = mutableSetOf<String>()
     private var mobileUa: String = ""
@@ -626,8 +628,11 @@ class BrowserActivity : AppCompatActivity() {
             }
         }
 
-        binding.bar.urlLangButton.setOnClickListener { setUrlAsciiMode(!urlAsciiMode) }
-        applyUrlInputMode()
+        binding.bar.urlEdit.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) = updateSuggestions()
+        })
 
         binding.bar.btnMain.setOnClickListener { openMainBrowser() }
         binding.bar.btnMain.setOnLongClickListener {
@@ -639,22 +644,33 @@ class BrowserActivity : AppCompatActivity() {
         refreshMainIcon()
     }
 
-    private fun setUrlAsciiMode(ascii: Boolean) {
-        urlAsciiMode = ascii
-        applyUrlInputMode()
-    }
-
-    /** URL 直打ちは ASCII 固定。日本語検索の時だけ切替で外す（開始頁と同じ）。 */
-    private fun applyUrlInputMode() {
-        val base = binding.bar.urlEdit.imeOptions and EditorInfo.IME_FLAG_FORCE_ASCII.inv()
-        binding.bar.urlEdit.imeOptions =
-            if (urlAsciiMode) base or EditorInfo.IME_FLAG_FORCE_ASCII else base
-        binding.bar.urlLangButton.text =
-            getString(if (urlAsciiMode) R.string.lang_ascii else R.string.lang_jp)
-        binding.bar.urlLangButton.contentDescription =
-            getString(if (urlAsciiMode) R.string.mode_ascii_desc else R.string.mode_jp_desc)
-        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
-            ?.restartInput(binding.bar.urlEdit)
+    /** 入力に合わせて「へ移動」「で検索」の候補行を出す。空・非編集なら畳む。 */
+    private fun updateSuggestions() {
+        val rows = if (!editing) emptyList()
+        else AddrSuggest.build(this, binding.bar.urlEdit.text.toString(), engine)
+        val go = rows.firstOrNull { it.isGo }
+        val search = rows.firstOrNull { !it.isGo }
+        if (go != null) {
+            binding.suggestGoRow.text = go.label
+            binding.suggestGoRow.visibility = View.VISIBLE
+            binding.suggestGoRow.setOnClickListener {
+                exitEdit(cancel = false)
+                load(go.url)
+            }
+        } else {
+            binding.suggestGoRow.visibility = View.GONE
+        }
+        if (search != null) {
+            binding.suggestSearchRow.text = search.label
+            binding.suggestSearchRow.visibility = View.VISIBLE
+            binding.suggestSearchRow.setOnClickListener {
+                exitEdit(cancel = false)
+                load(search.url)
+            }
+        } else {
+            binding.suggestSearchRow.visibility = View.GONE
+        }
+        binding.suggestionPanel.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
     }
 
     /**
@@ -662,7 +678,6 @@ class BrowserActivity : AppCompatActivity() {
      */
     private fun submitAddress(raw: String) {
         lifecycleScope.launch {
-            val engine = SearchEngine.of(Settings.get(this@BrowserActivity).searchEngine())
             val url = Address.resolve(raw, engine)
             if (url == null) {
                 toast(getString(R.string.invalid_url))
@@ -869,6 +884,7 @@ class BrowserActivity : AppCompatActivity() {
         binding.bar.urlEdit.setText(currentUrl)
         binding.bar.urlEdit.selectAll()
         binding.bar.urlEdit.requestFocus()
+        updateSuggestions()
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
         imm.showSoftInput(binding.bar.urlEdit, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
     }
@@ -878,6 +894,7 @@ class BrowserActivity : AppCompatActivity() {
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
         imm.hideSoftInputFromWindow(binding.bar.urlEdit.windowToken, 0)
         binding.bar.urlEditRow.visibility = View.GONE
+        binding.suggestionPanel.visibility = View.GONE
         updateBar()
     }
 
@@ -1004,6 +1021,10 @@ class BrowserActivity : AppCompatActivity() {
         watchDownloads()
         binding.webView.onResume()
         refreshMainIcon()
+        lifecycleScope.launch {
+            engine = SearchEngine.of(Settings.get(this@BrowserActivity).searchEngine())
+            if (editing) updateSuggestions()
+        }
     }
 
     override fun onDestroy() {

@@ -21,20 +21,9 @@
             android:layout_weight="1"
             android:hint="@string/url_hint"
             android:inputType="textUri"
-            android:imeOptions="actionGo|flagForceAscii"
+            android:imeOptions="actionGo"
             android:singleLine="true"
             android:importantForAutofill="no" />
-
-        <TextView
-            android:id="@+id/langButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="8dp"
-            android:minWidth="40dp"
-            android:minHeight="40dp"
-            android:gravity="center"
-            android:textSize="18sp"
-            android:text="@string/lang_ascii" />
 
         <TextView
             android:id="@+id/downloadsButton"
@@ -57,6 +46,47 @@
             android:gravity="center"
             android:textSize="22sp"
             android:text="⚙" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/suggestionPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:background="@color/bar_bg">
+
+        <TextView
+            android:id="@+id/suggestGoRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:textSize="14sp"
+            android:textColor="@color/text_primary"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/suggestSearchRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:textSize="14sp"
+            android:textColor="@color/text_primary"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true" />
     </LinearLayout>
 
     <EditText

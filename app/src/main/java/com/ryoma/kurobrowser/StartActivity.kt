@@ -2,8 +2,10 @@ package com.ryoma.kurobrowser
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.KeyEvent
-import android.view.inputmethod.InputMethodManager
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
@@ -22,7 +24,7 @@ import kotlinx.coroutines.launch
 class StartActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityStartBinding
-    private var asciiMode = true
+    private var engine: SearchEngine = SearchEngine.DEFAULT
     private lateinit var repo: HistoryRepository
     private lateinit var adapter: HistoryAdapter
     private val query = MutableStateFlow("")
@@ -65,8 +67,11 @@ class StartActivity : AppCompatActivity() {
             }
         }
 
-        binding.langButton.setOnClickListener { setAsciiMode(!asciiMode) }
-        applyInputMode()
+        binding.addressInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) = updateSuggestions()
+        })
 
         binding.searchInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
@@ -131,31 +136,37 @@ class StartActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        lifecycleScope.launch { repo.sweep() }
+        lifecycleScope.launch {
+            repo.sweep()
+            engine = SearchEngine.of(Settings.get(this@StartActivity).searchEngine())
+            updateSuggestions()
+        }
     }
 
-    private fun setAsciiMode(ascii: Boolean) {
-        asciiMode = ascii
-        applyInputMode()
-    }
-
-    /** URL 直打ちは ASCII 固定（Gboard のかな化けを防ぐ）。日本語検索の時だけ切替で外す。 */
-    private fun applyInputMode() {
-        val base = binding.addressInput.imeOptions and EditorInfo.IME_FLAG_FORCE_ASCII.inv()
-        binding.addressInput.imeOptions =
-            if (asciiMode) base or EditorInfo.IME_FLAG_FORCE_ASCII else base
-        binding.addressInput.hint =
-            getString(if (asciiMode) R.string.url_hint else R.string.input_search_hint)
-        binding.langButton.text =
-            getString(if (asciiMode) R.string.lang_ascii else R.string.lang_jp)
-        binding.langButton.contentDescription =
-            getString(if (asciiMode) R.string.mode_ascii_desc else R.string.mode_jp_desc)
-        getSystemService(InputMethodManager::class.java)?.restartInput(binding.addressInput)
+    /** 入力に合わせて「へ移動」「で検索」の候補行を出す。空なら畳む。 */
+    private fun updateSuggestions() {
+        val rows = AddrSuggest.build(this, binding.addressInput.text.toString(), engine)
+        val go = rows.firstOrNull { it.isGo }
+        val search = rows.firstOrNull { !it.isGo }
+        if (go != null) {
+            binding.suggestGoRow.text = go.label
+            binding.suggestGoRow.visibility = View.VISIBLE
+            binding.suggestGoRow.setOnClickListener { openInNewTask(go.url) }
+        } else {
+            binding.suggestGoRow.visibility = View.GONE
+        }
+        if (search != null) {
+            binding.suggestSearchRow.text = search.label
+            binding.suggestSearchRow.visibility = View.VISIBLE
+            binding.suggestSearchRow.setOnClickListener { openInNewTask(search.url) }
+        } else {
+            binding.suggestSearchRow.visibility = View.GONE
+        }
+        binding.suggestionPanel.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun navigate(input: String) {
         lifecycleScope.launch {
-            val engine = SearchEngine.of(Settings.get(this@StartActivity).searchEngine())
             val url = Address.resolve(input, engine)
             if (url == null) {
                 toast(getString(R.string.invalid_url))
