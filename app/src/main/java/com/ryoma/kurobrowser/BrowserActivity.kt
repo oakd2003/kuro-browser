@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.webkit.CookieManager
@@ -604,7 +605,19 @@ class BrowserActivity : AppCompatActivity() {
         }
 
         binding.bar.urlEdit.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
+            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_NULL
+            ) {
+                submitAddress(binding.bar.urlEdit.text.toString())
+                true
+            } else {
+                false
+            }
+        }
+        binding.bar.urlEdit.setOnKeyListener { _, keyCode, event ->
+            if ((keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+                event.action == KeyEvent.ACTION_DOWN
+            ) {
                 submitAddress(binding.bar.urlEdit.text.toString())
                 true
             } else {

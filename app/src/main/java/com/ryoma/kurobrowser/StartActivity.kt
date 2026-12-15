@@ -2,6 +2,7 @@ package com.ryoma.kurobrowser
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
@@ -42,7 +43,19 @@ class StartActivity : AppCompatActivity() {
         binding.historyList.adapter = adapter
 
         binding.addressInput.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
+            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_NULL
+            ) {
+                navigate(binding.addressInput.text.toString())
+                true
+            } else {
+                false
+            }
+        }
+        binding.addressInput.setOnKeyListener { _, keyCode, event ->
+            if ((keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+                event.action == KeyEvent.ACTION_DOWN
+            ) {
                 navigate(binding.addressInput.text.toString())
                 true
             } else {
