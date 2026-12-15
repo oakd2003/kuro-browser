@@ -58,6 +58,9 @@ class BrowserActivity : AppCompatActivity() {
     private var uaSettling = false
     /** 既存タスクへ移って直に畳む道では binding を作らぬゆえ、以降の筈で見る。 */
     private var uiReady = false
+    /** 頁が開いた小窓（Google ログインの popup など）。 */
+    private var popupDialog: AlertDialog? = null
+    private var popupWebView: WebView? = null
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private val fileChooserLauncher =
@@ -117,7 +120,8 @@ class BrowserActivity : AppCompatActivity() {
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         settings.allowFileAccess = false
         settings.allowContentAccess = false
-        settings.setSupportMultipleWindows(false)
+        // 小窓を開く頁（Firebase のログインなど）が其れを待つゆえ、許して小窓を用意する。
+        settings.setSupportMultipleWindows(true)
         settings.loadsImagesAutomatically = true
         settings.useWideViewPort = true
         // viewport 指定の無い頁を 980px で描いたまま縮小せぬと、PC 版のように見える。
@@ -204,7 +208,7 @@ class BrowserActivity : AppCompatActivity() {
                 isDialog: Boolean,
                 isUserGesture: Boolean,
                 resultMsg: android.os.Message
-            ): Boolean = false
+            ): Boolean = openPopupWindow(resultMsg)
         }
 
         webView.webViewClient = object : WebViewClient() {
@@ -322,6 +326,70 @@ class BrowserActivity : AppCompatActivity() {
         ) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7301)
         }
+    }
+
+    /** 頁が window.open で求めた小窓を開き、其の WebView を transport へ渡す。 */
+    private fun openPopupWindow(resultMsg: android.os.Message): Boolean {
+        if (isFinishing || isDestroyed) return false
+        closePopupWindow()
+        val popup = WebView(this)
+        with(popup.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            allowFileAccess = false
+            allowContentAccess = false
+            setSupportMultipleWindows(false)
+            userAgentString = binding.webView.settings.userAgentString
+        }
+        popup.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                popupHandleUrl(request.url.toString())
+
+            @SuppressLint("deprecation")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
+                popupHandleUrl(url)
+        }
+        popup.webChromeClient = object : WebChromeClient() {
+            override fun onCloseWindow(window: WebView) {
+                closePopupWindow()
+            }
+        }
+        val dialog = AlertDialog.Builder(this).setView(popup).create()
+        dialog.setOnDismissListener {
+            if (popupWebView === popup) {
+                popupWebView = null
+                popupDialog = null
+                popup.destroy()
+            }
+        }
+        popupDialog = dialog
+        popupWebView = popup
+        dialog.show()
+        val transport = resultMsg.obj as? WebView.WebViewTransport
+        if (transport == null) {
+            closePopupWindow()
+            return false
+        }
+        transport.webView = popup
+        resultMsg.sendToTarget()
+        return true
+    }
+
+    /** 小窓の道は本窓と同じ規則で扱う。 */
+    private fun popupHandleUrl(url: String): Boolean {
+        val scheme = Uri.parse(url).scheme?.lowercase()
+        if (scheme == "http" || scheme == "https") return false
+        return handleUrl(url)
+    }
+
+    private fun closePopupWindow() {
+        val dialog = popupDialog
+        val popup = popupWebView
+        popupDialog = null
+        popupWebView = null
+        dialog?.dismiss()
+        popup?.destroy()
     }
 
     private fun handleUrl(url: String): Boolean {

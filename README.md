@@ -23,7 +23,7 @@ Android の WebView を土台にした、小さなブラウザです。市販の
 
 | 分類 | 内容 |
 | --- | --- |
-| ページ | WebView・戻る／進む／再読み込み・ページ内検索・共有・Basic 認証のダイアログ・PDF はダウンロード扱い |
+| ページ | WebView・戻る／進む／再読み込み・ページ内検索・共有・Basic 認証のダイアログ・ポップアップは小窓で開く（Google などのログイン用）・PDF はダウンロード扱い |
 | スタートページ | 上にアドレス欄、下に履歴、右上に設定ボタン |
 | ダウンロード | 確認ダイアログ（保存先・ファイル名の編集）・フォアグラウンド service での継続・通知・進捗バー・一覧・一括削除・途中再開・ファイルを開く |
 | 履歴 | 統合1 DB・保存期間（既定7日）・上限5,000件 |
@@ -34,7 +34,7 @@ Android の WebView を土台にした、小さなブラウザです。市販の
 | 文字を選んだとき | 他のアプリで文字を選ぶと、メニューに「Kuro で開く／検索」が出ます。選んだ文字がリンクならそのページを開き、そうでなければ検索します |
 | 検索 | アドレス欄に URL でない語を入れると検索します。検索先は設定で選べます（Google・DuckDuckGo・Bing・Startpage。既定は Google） |
 | 通知 | ダウンロードの進捗と完了を通知します。完了の通知をタップした時の動作は設定で選べます（一覧を開く／ファイルを開く。既定は一覧） |
-| 言語 | 画面の言葉は、端末の言語に従って日本語と英語が切り替わります（それ以外の言語では日本語） |
+| 言語 | 既定は英語。端末の言語が日本語なら日本語になります（それ以外の言語では英語） |
 
 ## ビルドの方法
 
@@ -116,7 +116,7 @@ This is not software that was "hand-written one line at a time", and that is wor
 
 | Area | What it does |
 | --- | --- |
-| Pages | WebView, back / forward / reload, find in page, share, a Basic auth dialog; PDFs are treated as downloads |
+| Pages | WebView, back / forward / reload, find in page, share, a Basic auth dialog; popups open in a small window (for sign-ins such as Google); PDFs are treated as downloads |
 | Start page | Address field on top, history below, a settings button at the top right |
 | Downloads | A confirm dialog (folder and file name are editable), continues in a foreground service, notifications, progress in the toolbar, a list, delete all, resume, open the file |
 | History | One database, a retention period (7 days by default) and a cap of 5,000 entries |
@@ -127,7 +127,7 @@ This is not software that was "hand-written one line at a time", and that is wor
 | Selected text | Selecting text in another app shows "Open or search in Kuro". If the text is a link it opens the page; otherwise it searches |
 | Search | A word that is not a URL in the address field is searched. The engine is chosen in Settings (Google, DuckDuckGo, Bing, Startpage; Google by default) |
 | Notifications | Progress and completion of downloads. Tapping a finished notification can open the list or the file (set in Settings; the list by default) |
-| Language | The UI follows the device language: Japanese or English. Other languages fall back to Japanese |
+| Language | English by default; Japanese when the device language is Japanese. Other languages get English |
 
 ## Building
 

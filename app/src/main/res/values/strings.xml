@@ -2,167 +2,164 @@
 <resources>
     <string name="app_name">Kuro Browser</string>
 
-    <string name="invalid_url">URL が正しくありません</string>
-    <string name="cannot_open">開けませんでした</string>
-    <string name="no_url">URL がありません</string>
-    <string name="url_copied">URL をコピーしました</string>
-    <string name="auth_title">認証が必要です</string>
+    <string name="invalid_url">That is not a valid URL</string>
+    <string name="cannot_open">Could not open</string>
+    <string name="no_url">No URL</string>
+    <string name="url_copied">URL copied</string>
+    <string name="auth_title">Sign in required</string>
 
-    <string name="menu_history">履歴</string>
-    <string name="menu_downloads">ダウンロード</string>
-    <string name="menu_back">戻る</string>
-    <string name="menu_forward">進む</string>
-    <string name="menu_reload">再読み込み</string>
-    <string name="menu_share">共有</string>
-    <string name="menu_find">ページ内検索</string>
-    <string name="find_title">ページ内検索</string>
-    <string name="find_hint">語を入れる</string>
-    <string name="find_next">次へ</string>
-    <string name="find_close">閉じる</string>
-    <string name="menu_settings">設定</string>
-    <string name="select_action_open">Kuro で開く／検索</string>
-    <string name="not_a_link">リンクではありません</string>
-    <string name="menu_desktop_site">PC 版サイトを表示</string>
-    <string name="desktop_unavailable">この頁では切り替えられません</string>
+    <string name="menu_history">History</string>
+    <string name="menu_downloads">Downloads</string>
+    <string name="menu_back">Back</string>
+    <string name="menu_forward">Forward</string>
+    <string name="menu_reload">Reload</string>
+    <string name="menu_share">Share</string>
+    <string name="menu_find">Find in page</string>
+    <string name="find_title">Find in page</string>
+    <string name="find_hint">Type a word</string>
+    <string name="find_next">Next</string>
+    <string name="find_close">Close</string>
+    <string name="menu_settings">Settings</string>
+    <string name="select_action_open">Open or search in Kuro</string>
+    <string name="not_a_link">That is not a link</string>
+    <string name="menu_desktop_site">Request desktop site</string>
+    <string name="desktop_unavailable">Not available on this page</string>
 
-    <string name="dl_dialog_title">ダウンロードの確認</string>
-    <string name="dl_dir_label">保存先</string>
-    <string name="dl_dir_hint">（Download の直下）</string>
-    <string name="dl_name_label">ファイル名</string>
-    <string name="dl_hint">Download/ の下のフォルダを指定できます。空の場合は Download 直下に保存します。</string>
+    <string name="dl_dialog_title">Download</string>
+    <string name="dl_dir_label">Folder</string>
+    <string name="dl_dir_hint">(Download, if empty)</string>
+    <string name="dl_name_label">File name</string>
+    <string name="dl_hint">You can name a folder under Download/. Leave it empty to save directly in Download.</string>
     <string name="dl_chip_fmt">↓ %1$s　%2$d%%　%3$s / %4$s</string>
-    <string name="dl_chip_wait">↓ %1$s　接続待ち</string>
-    <string name="dl_chip_paused">↓ %1$s　一時停止（%2$s）</string>
-    <string name="dl_pause_network">回線待ち</string>
-    <string name="dl_pause_retry">再試行待ち</string>
-    <string name="dl_pause_wifi">Wi-Fi 待ち</string>
-    <string name="dl_pause_unknown">一時停止</string>
+    <string name="dl_chip_wait">↓ %1$s　Waiting to connect</string>
+    <string name="dl_chip_paused">↓ %1$s　Paused (%2$s)</string>
+    <string name="dl_pause_network">waiting for a connection</string>
+    <string name="dl_pause_retry">waiting to retry</string>
+    <string name="dl_pause_wifi">waiting for Wi-Fi</string>
+    <string name="dl_pause_unknown">paused</string>
     <string name="dl_chip_msg">↓ %1$s　%2$s</string>
-    <string name="retry_download">再試行</string>
-    <string name="dl_resume_continue">続きから再開</string>
-    <string name="dl_resumed_fmt">続きから再開しました: %1$s</string>
-    <string name="dl_resume_body">ダウンロード途中で切れました。続きをダウンロードしますか？</string>
-    <string name="dl_partial_fmt">途中まで %1$s / %2$s</string>
-    <string name="dl_remove">削除</string>
-    <string name="dl_chip_stuck">↓ %1$s　接続できません（%2$d 秒・0 バイト）</string>
-    <string name="dl_chip_done">↓ %1$s　完了（%2$s）</string>
-    <string name="dl_size_unknown">不明</string>
-    <string name="dl_confirm">ダウンロード</string>
-    <string name="dl_cancel">キャンセル</string>
-    <string name="download_started_fmt">ダウンロードを開始しました: %1$s</string>
-    <string name="download_failed">このリンクはダウンロードできませんでした</string>
-    <string name="main_button">メイン</string>
-    <string name="main_browser_icon">メインブラウザ</string>
-    <string name="no_main_browser">メインブラウザが設定されていません</string>
-    <string name="no_browsers">利用できるブラウザがありません</string>
-    <string name="choose_browser">ブラウザを選択</string>
+    <string name="retry_download">Retry</string>
+    <string name="dl_resume_continue">Resume</string>
+    <string name="dl_resumed_fmt">Resumed: %1$s</string>
+    <string name="dl_resume_body">The download was cut off. Continue where it stopped?</string>
+    <string name="dl_partial_fmt">%1$s of %2$s so far</string>
+    <string name="dl_remove">Remove</string>
+    <string name="dl_chip_stuck">↓ %1$s　No response (%2$d s, 0 bytes)</string>
+    <string name="dl_chip_done">↓ %1$s　Done (%2$s)</string>
+    <string name="dl_size_unknown">unknown</string>
+    <string name="dl_confirm">Download</string>
+    <string name="dl_cancel">Cancel</string>
+    <string name="download_started_fmt">Download started: %1$s</string>
+    <string name="download_failed">This link could not be downloaded</string>
+    <string name="main_button">Main</string>
+    <string name="main_browser_icon">Main browser</string>
+    <string name="no_main_browser">No main browser is set</string>
+    <string name="no_browsers">No browser is available</string>
+    <string name="choose_browser">Choose a browser</string>
 
-    <string name="appearance_title">外観</string>
-    <string name="appearance_system">端末の設定に合わせる</string>
-    <string name="appearance_light">ライト</string>
-    <string name="appearance_dark">ダーク</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_system">Follow system</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
 
-    <string name="retention_title">履歴の保存期間</string>
-    <string name="search_engine_title">検索先</string>
-    <string name="notify_open_title">通知をタップしたとき</string>
-    <string name="notify_open_list">一覧を開く</string>
-    <string name="notify_open_file">ファイルを開く</string>
-    <string name="reuse_task_title">同じリンクを踏んだとき</string>
-    <string name="reuse_task_on">開いているタスクへ移る</string>
-    <string name="reuse_task_off">毎回新しく開く</string>
-    <string name="clear_history_title">履歴をすべて削除</string>
-    <string name="clear_history_message">すべての履歴を削除します。よろしいですか？</string>
-    <string name="not_set">未設定</string>
-    <string name="version_fmt">バージョン %1$s</string>
+    <string name="retention_title">Keep history for</string>
+    <string name="search_engine_title">Search with</string>
+    <string name="notify_open_title">When a notification is tapped</string>
+    <string name="notify_open_list">Open the list</string>
+    <string name="notify_open_file">Open the file</string>
+    <string name="reuse_task_title">When the same link is opened</string>
+    <string name="reuse_task_on">Move to the open tab</string>
+    <string name="reuse_task_off">Always open a new one</string>
+    <string name="clear_history_title">Delete all history</string>
+    <string name="clear_history_message">Delete all history. Are you sure?</string>
+    <string name="not_set">Not set</string>
+    <string name="version_fmt">Version %1$s</string>
 
-    <string name="install_blocked_title">インストールが許可されていません</string>
-    <string name="install_blocked_body">このアプリからのインストールを許可すると、ダウンロードした APK を開けます。</string>
-    <string name="install_blocked_settings">設定を開く</string>
-    <string name="download_not_ready">まだ準備できていません</string>
-    <string name="deleted">削除しました</string>
+    <string name="install_blocked_title">Installing is not allowed</string>
+    <string name="install_blocked_body">Allow installs from this app to open downloaded APKs.</string>
+    <string name="install_blocked_settings">Open settings</string>
+    <string name="download_not_ready">Not ready yet</string>
+    <string name="deleted">Deleted</string>
 
-    <string name="dl_cancelled">キャンセルしました</string>
-    <string name="dl_interrupted">中断しました</string>
-    <string name="dl_stop">中止</string>
+    <string name="dl_cancelled">Cancelled</string>
+    <string name="dl_interrupted">Interrupted</string>
+    <string name="dl_stop">Stop</string>
     <string name="dl_delete">✕</string>
-    <string name="dl_clear_all">一括削除</string>
-    <string name="dl_clear_title">履歴を削除</string>
-    <string name="dl_clear_body">履歴 %1$d 件を削除します。ダウンロード中の項目は停止します。保存済みのファイルは削除されません。</string>
-    <string name="dl_clear_done">履歴を削除しました</string>
-    <string name="dl_clear_confirm">削除</string>
-    <string name="dl_notif_channel">ダウンロード</string>
-    <string name="dl_notif_channel_desc">ダウンロードの進捗を表示します</string>
+    <string name="dl_clear_all">Delete all</string>
+    <string name="dl_clear_title">Delete history</string>
+    <string name="dl_clear_body">Delete %1$d entries. Active downloads will stop. Saved files are not deleted.</string>
+    <string name="dl_clear_done">History deleted</string>
+    <string name="dl_clear_confirm">Delete</string>
+    <string name="dl_notif_channel">Downloads</string>
+    <string name="dl_notif_channel_desc">Shows download progress</string>
     <string name="dl_notif_progress">%1$d%%　%2$s / %3$s</string>
-    <string name="dl_notif_wait">準備中</string>
-    <string name="dl_notif_done_body">ダウンロードが完了しました。タップすると一覧が開きます。</string>
-    <string name="dl_notif_done_open">ダウンロードが完了しました。タップするとファイルが開きます。</string>
-    <string name="dl_notif_open_list">一覧を開く</string>
-    <string name="dl_notif_fail_body">ダウンロードできませんでした（%1$s）</string>
-    <string name="dl_notif_cancel">キャンセル</string>
-    <string name="dl_notif_multi">ほか %1$d 件</string>
-    <string name="default_browser_set">既定ブラウザに設定</string>
-    <string name="default_browser_held">既定のブラウザになっています</string>
+    <string name="dl_notif_wait">Preparing</string>
+    <string name="dl_notif_done_body">Download complete. Tap to open the list.</string>
+    <string name="dl_notif_done_open">Download complete. Tap to open the file.</string>
+    <string name="dl_notif_open_list">Open the list</string>
+    <string name="dl_notif_fail_body">Download failed (%1$s)</string>
+    <string name="dl_notif_cancel">Cancel</string>
+    <string name="dl_notif_multi">and %1$d more</string>
+    <string name="default_browser_set">Set as default browser</string>
+    <string name="default_browser_held">This is the default browser</string>
 
-    <!-- 画面の見出しと入力欄 -->
-    <string name="dl_title">ダウンロード</string>
-    <string name="dl_empty">ダウンロードはありません</string>
-    <string name="settings_title">設定</string>
-    <string name="settings_subdir">ダウンロードのサブフォルダ</string>
-    <string name="settings_save">保存</string>
-    <string name="settings_main_browser">メインブラウザ</string>
-    <string name="settings_release">解除</string>
-    <string name="history_empty">履歴はありません</string>
-    <string name="url_hint">URLを入力</string>
-    <string name="history_search_hint">履歴を検索</string>
-    <string name="auth_username">ユーザー名</string>
-    <string name="auth_password">パスワード</string>
-    <string name="subdir_hint">（空の場合は Download 直下）</string>
-    <string name="dl_chip_extra">　他%1$d件</string>
+    <!-- Screen titles and inputs -->
+    <string name="dl_title">Downloads</string>
+    <string name="dl_empty">No downloads</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_subdir">Download subfolder</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_main_browser">Main browser</string>
+    <string name="settings_release">Clear</string>
+    <string name="history_empty">No history</string>
+    <string name="url_hint">Enter a URL</string>
+    <string name="history_search_hint">Search history</string>
+    <string name="auth_username">User name</string>
+    <string name="auth_password">Password</string>
+    <string name="subdir_hint">(Download, if empty)</string>
+    <string name="dl_chip_extra">　and %1$d more</string>
 
-    <!-- 履歴の日付 -->
-    <string name="history_today">今日</string>
-    <string name="history_yesterday">昨日</string>
-    <string name="date_md">M月d日</string>
-    <string name="date_ymd">yyyy年M月d日</string>
+    <!-- History dates -->
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="date_md">MMM d</string>
+    <string name="date_ymd">MMM d, yyyy</string>
 
-    <!-- 保持期間 -->
-    <string name="retention_off">残さない</string>
-    <string name="retention_days">%1$d日</string>
-    <string name="retention_forever">無期限</string>
+    <!-- Retention -->
+    <string name="retention_off">Do not keep</string>
+    <string name="retention_days">%1$d days</string>
+    <string name="retention_forever">Forever</string>
 
-    <!-- 一覧の状態 -->
-    <string name="dl_status_receiving">0%%  ·  %1$s / %2$s（受信中）</string>
-    <string name="dl_status_pending">接続待ち（順番待ち）  ·  %1$s / %2$s</string>
-    <string name="dl_status_paused">停止中・%1$s  ·  %2$s / %3$s</string>
-    <string name="dl_status_failed">失敗  ·  %1$s</string>
-    <string name="dl_status_done">完了  ·  %1$s</string>
-    <string name="dl_status_unknown">不明</string>
-    <string name="dl_err_resume">続きから再開できませんでした</string>
-    <string name="dl_err_device">保存先が見つかりません</string>
-    <string name="dl_err_exists">同じ名前のファイルが存在します</string>
-    <string name="dl_err_file">書き込みに失敗しました</string>
-    <string name="dl_err_http_data">通信が途中で切断されました</string>
-    <string name="dl_err_space">空き容量が足りません</string>
-    <string name="dl_err_redirect">リダイレクトが繰り返されました</string>
-    <string name="dl_err_unhandled">サーバが想定外の応答を返しました</string>
-    <string name="dl_err_unknown">原因不明</string>
+    <!-- List status -->
+    <string name="dl_status_receiving">0%%  ·  %1$s / %2$s</string>
+    <string name="dl_status_pending">Queued  ·  %1$s / %2$s</string>
+    <string name="dl_status_paused">Paused: %1$s  ·  %2$s / %3$s</string>
+    <string name="dl_status_failed">Failed  ·  %1$s</string>
+    <string name="dl_status_done">Done  ·  %1$s</string>
+    <string name="dl_status_unknown">Unknown</string>
+    <string name="dl_err_resume">Could not resume</string>
+    <string name="dl_err_device">Folder not found</string>
+    <string name="dl_err_exists">A file with that name already exists</string>
+    <string name="dl_err_file">Could not write the file</string>
+    <string name="dl_err_http_data">The connection was cut off</string>
+    <string name="dl_err_space">Not enough free space</string>
+    <string name="dl_err_redirect">Too many redirects</string>
+    <string name="dl_err_unhandled">The server sent an unexpected response</string>
+    <string name="dl_err_unknown">Unknown cause</string>
     <string name="dl_err_http">HTTP %1$d</string>
-    <string name="dl_err_number">番号 %1$d</string>
+    <string name="dl_err_number">Code %1$d</string>
 
-    <!-- 落とし物の失敗 -->
-    <string name="err_http_reply">サーバが応答しました</string>
-    <string name="err_timeout">応答がありませんでした</string>
-    <string name="err_host">宛先が見つかりません</string>
-    <string name="err_connection">通信が途中で切断されました</string>
-    <string name="err_space">空き容量が足りません</string>
-    <string name="err_download">ダウンロードできませんでした</string>
-    <string name="err_no_target">保存先を作成できませんでした</string>
-    <string name="err_no_write">ファイルに書き込めませんでした</string>
+    <!-- Download failures -->
+    <string name="err_http_reply">The server responded</string>
+    <string name="err_timeout">No response</string>
+    <string name="err_host">Could not find the server</string>
+    <string name="err_connection">The connection was cut off</string>
+    <string name="err_space">Not enough free space</string>
+    <string name="err_download">Download failed</string>
+    <string name="err_no_target">Could not create the file</string>
+    <string name="err_no_write">Could not write to the file</string>
 
-    <!-- ブラウザの検出結果（版の長押し） -->
-    <string name="browsers_probe_title">ブラウザの検出結果</string>
-    <string name="browsers_probe_body">パッケージ取得数: %1$d
-ブラウザ検出数: %2$d
-
-%3$s</string>
+    <!-- Browser probe (long-press the version) -->
+    <string name="browsers_probe_title">Browser detection</string>
+    <string name="browsers_probe_body">Packages: %1$d\nBrowsers: %2$d\n\n%3$s</string>
 </resources>
