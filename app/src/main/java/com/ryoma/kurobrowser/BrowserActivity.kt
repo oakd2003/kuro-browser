@@ -52,6 +52,7 @@ class BrowserActivity : AppCompatActivity() {
     private lateinit var history: HistoryRepository
     private var currentUrl: String = ""
     private var editing = false
+    private var urlAsciiMode = true
     /** PC 版で開くサイト（host）。DataStore から読み、以後は此処を見る。 */
     private val desktopHosts = mutableSetOf<String>()
     private var mobileUa: String = ""
@@ -625,6 +626,9 @@ class BrowserActivity : AppCompatActivity() {
             }
         }
 
+        binding.bar.urlLangButton.setOnClickListener { setUrlAsciiMode(!urlAsciiMode) }
+        applyUrlInputMode()
+
         binding.bar.btnMain.setOnClickListener { openMainBrowser() }
         binding.bar.btnMain.setOnLongClickListener {
             showBrowserChooser()
@@ -633,6 +637,24 @@ class BrowserActivity : AppCompatActivity() {
 
         binding.bar.btnMore.setOnClickListener { showMoreMenu() }
         refreshMainIcon()
+    }
+
+    private fun setUrlAsciiMode(ascii: Boolean) {
+        urlAsciiMode = ascii
+        applyUrlInputMode()
+    }
+
+    /** URL 直打ちは ASCII 固定。日本語検索の時だけ切替で外す（開始頁と同じ）。 */
+    private fun applyUrlInputMode() {
+        val base = binding.bar.urlEdit.imeOptions and EditorInfo.IME_FLAG_FORCE_ASCII.inv()
+        binding.bar.urlEdit.imeOptions =
+            if (urlAsciiMode) base or EditorInfo.IME_FLAG_FORCE_ASCII else base
+        binding.bar.urlLangButton.text =
+            getString(if (urlAsciiMode) R.string.lang_ascii else R.string.lang_jp)
+        binding.bar.urlLangButton.contentDescription =
+            getString(if (urlAsciiMode) R.string.mode_ascii_desc else R.string.mode_jp_desc)
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            ?.restartInput(binding.bar.urlEdit)
     }
 
     /**
@@ -843,7 +865,7 @@ class BrowserActivity : AppCompatActivity() {
         editing = true
         binding.bar.titleView.visibility = View.GONE
         binding.bar.urlView.visibility = View.GONE
-        binding.bar.urlEdit.visibility = View.VISIBLE
+        binding.bar.urlEditRow.visibility = View.VISIBLE
         binding.bar.urlEdit.setText(currentUrl)
         binding.bar.urlEdit.selectAll()
         binding.bar.urlEdit.requestFocus()
@@ -855,7 +877,7 @@ class BrowserActivity : AppCompatActivity() {
         editing = false
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
         imm.hideSoftInputFromWindow(binding.bar.urlEdit.windowToken, 0)
-        binding.bar.urlEdit.visibility = View.GONE
+        binding.bar.urlEditRow.visibility = View.GONE
         updateBar()
     }
 

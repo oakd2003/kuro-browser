@@ -3,6 +3,7 @@ package com.ryoma.kurobrowser
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 class StartActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityStartBinding
+    private var asciiMode = true
     private lateinit var repo: HistoryRepository
     private lateinit var adapter: HistoryAdapter
     private val query = MutableStateFlow("")
@@ -62,6 +64,9 @@ class StartActivity : AppCompatActivity() {
                 false
             }
         }
+
+        binding.langButton.setOnClickListener { setAsciiMode(!asciiMode) }
+        applyInputMode()
 
         binding.searchInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
@@ -127,6 +132,25 @@ class StartActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         lifecycleScope.launch { repo.sweep() }
+    }
+
+    private fun setAsciiMode(ascii: Boolean) {
+        asciiMode = ascii
+        applyInputMode()
+    }
+
+    /** URL 直打ちは ASCII 固定（Gboard のかな化けを防ぐ）。日本語検索の時だけ切替で外す。 */
+    private fun applyInputMode() {
+        val base = binding.addressInput.imeOptions and EditorInfo.IME_FLAG_FORCE_ASCII.inv()
+        binding.addressInput.imeOptions =
+            if (asciiMode) base or EditorInfo.IME_FLAG_FORCE_ASCII else base
+        binding.addressInput.hint =
+            getString(if (asciiMode) R.string.url_hint else R.string.input_search_hint)
+        binding.langButton.text =
+            getString(if (asciiMode) R.string.lang_ascii else R.string.lang_jp)
+        binding.langButton.contentDescription =
+            getString(if (asciiMode) R.string.mode_ascii_desc else R.string.mode_jp_desc)
+        getSystemService(InputMethodManager::class.java)?.restartInput(binding.addressInput)
     }
 
     private fun navigate(input: String) {

@@ -52,15 +52,35 @@
             android:textSize="12sp"
             android:textColor="@color/text_secondary" />
 
-        <EditText
-            android:id="@+id/urlEdit"
+        <LinearLayout
+            android:id="@+id/urlEditRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:singleLine="true"
-            android:inputType="textUri"
-            android:imeOptions="actionGo|flagForceAscii"
-            android:importantForAutofill="no"
-            android:visibility="gone" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/urlEdit"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:singleLine="true"
+                android:inputType="textUri"
+                android:imeOptions="actionGo|flagForceAscii"
+                android:importantForAutofill="no" />
+
+            <TextView
+                android:id="@+id/urlLangButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="36dp"
+                android:minHeight="36dp"
+                android:padding="6dp"
+                android:gravity="center"
+                android:textSize="16sp"
+                android:text="@string/lang_ascii" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout

@@ -114,6 +114,11 @@
     <string name="history_empty">履歴はありません</string>
     <string name="url_hint">URLを入力</string>
     <string name="history_search_hint">履歴を検索</string>
+    <string name="input_search_hint">検索語を入力</string>
+    <string name="lang_ascii">A</string>
+    <string name="lang_jp">あ</string>
+    <string name="mode_ascii_desc">URL入力（英字）</string>
+    <string name="mode_jp_desc">日本語入力</string>
     <string name="auth_username">ユーザー名</string>
     <string name="auth_password">パスワード</string>
     <string name="subdir_hint">（空の場合は Download 直下）</string>
