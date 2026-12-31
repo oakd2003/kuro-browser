@@ -212,7 +212,12 @@ class BrowserActivity : AppCompatActivity() {
                 isDialog: Boolean,
                 isUserGesture: Boolean,
                 resultMsg: android.os.Message
-            ): Boolean = openPopupWindow(resultMsg)
+            ): Boolean {
+                // 窓の指定付き（window.open の width/height など＝ログインの popup）だけを小窓にする。
+                // target=_blank など素の新しい窓は、今の窓へ引き取って開く。
+                if (isDialog) return openPopupWindow(resultMsg)
+                return openInThisWindow(resultMsg)
+            }
         }
 
         webView.webViewClient = object : WebViewClient() {
@@ -376,6 +381,43 @@ class BrowserActivity : AppCompatActivity() {
             return false
         }
         transport.webView = popup
+        resultMsg.sendToTarget()
+        return true
+    }
+
+    /** 素の新しい窓（target=_blank など）は小窓にせず、この WebView へ引き取って開く。 */
+    private fun openInThisWindow(resultMsg: android.os.Message): Boolean {
+        if (isFinishing || isDestroyed) return false
+        val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
+        val scratch = WebView(this)
+        with(scratch.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            setSupportMultipleWindows(false)
+            userAgentString = binding.webView.settings.userAgentString
+        }
+        var taken = false
+        fun take(url: String): Boolean {
+            if (taken) return true
+            val scheme = Uri.parse(url).scheme?.lowercase()
+            if (scheme != "http" && scheme != "https") return false
+            taken = true
+            scratch.post { scratch.destroy() }
+            load(url)
+            return true
+        }
+        scratch.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                take(request.url.toString())
+
+            @SuppressLint("deprecation")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean = take(url)
+
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                if (!taken && take(url)) view.stopLoading()
+            }
+        }
+        transport.webView = scratch
         resultMsg.sendToTarget()
         return true
     }
